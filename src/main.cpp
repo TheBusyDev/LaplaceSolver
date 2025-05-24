@@ -69,30 +69,30 @@ main(int argc, char **argv)
   MPI_Get_processor_name(proc_name, &name_length);
 
   // initialize data
-  const T      Lx = 1.0;
-  const T      Ly = 1.0;
-  const T      u0 = 1.0; // initial guess
-  const size_t Nx = 10;
-  const size_t Ny = 10;
-  const T      dx = Lx / (Nx - 1);
-  const T      dy = Ly / (Ny - 1);
+  const T      lx = 1.0;
+  const T      ly = 1.0;
+  const size_t nx = 11;
+  const size_t ny = 11;
+  const T      dx = lx / (nx - 1);
+  const T      dy = ly / (ny - 1);
   const T      h  = std::max(dx, dy);
+  const T      g  = 0; // boundary values
 
   // exact solution, boundary conditions and forcing term, as lambda functions
-  function_type u_fun = [](const point_type &p) {
+  function_type u_ex = [](const point_type &p) {
     return sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
   };
 
-  function_type g_fun = [](const point_type &) { return static_cast<T>(0.0); };
-
-  function_type f_fun = [](const point_type &p) {
+  function_type f_ex = [](const point_type &p) {
     return 8 * pi * pi * sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
   };
 
   // solution vector
   Matrix<T> u;
+  // forcing term vector
+  Matrix<T> f;
   // points vector
-  Matrix<point_type> points;
+  Matrix<point_type> p;
 
   // Vectors to store the number of elements to send to each
   // processor and the offset index where to start reading them from.
@@ -100,72 +100,129 @@ main(int argc, char **argv)
   std::vector<int> displs;
 
   // exlude boundary rows from scattering among ranks
-  const size_t count     = (Nx - 2) / mpi_size;
-  const int    remainder = (Nx - 2) % mpi_size;
+  const size_t count     = (nx - 2) / mpi_size;
+  const int    remainder = (nx - 2) % mpi_size;
 
   // scatter among ranks
   if (mpi_rank == 0)
     {
-      // initialize solution with initial guess and boundary conditions
-      u.resize(Nx, Ny);
-      u.fill(u0);
+      // initialize solution with boundary conditions
+      u.resize(nx, ny);
+      u.fill(g);
 
-      // initialize points vector
-      points.resize(Nx, Ny);
+      // initialize points and forcing term vector at each node
+      p.resize(nx, ny);
+      f.resize(nx, ny);
 
-      for (size_t i = 0; i < Nx; ++i)
-        for (size_t j = 0; j < Nx; ++j)
-          points(i, j) = {i * dx, j * dy};
+      for (size_t i = 0; i < nx; ++i)
+        for (size_t j = 0; j < ny; ++j)
+          {
+            p(i, j) = {i * dx, j * dy};
+            f(i, j) = f_ex(p(i, j));
+          }
 
-      // enforce boundary conditions
-      for (size_t i = 0; i < Nx; ++i)
-        {
-          u(i, 0)      = g_fun(points(i, 0));
-          u(i, Ny - 1) = g_fun(points(i, Ny - 1));
-        }
-
-      for (size_t j = 0; j < Ny; ++j)
-        {
-          u(0, j)      = g_fun(points(0, j));
-          u(Nx - 1, j) = g_fun(points(Nx - 1, j));
-        }
-
-      // enforce counters and displacements to scatter data among threads
+      // enforce counters and displacements to scatter data among ranks
       counts.resize(mpi_size, 0);
-      std::fill(counts.begin(), counts.begin() + remainder, (count + 1) * Ny);
-      std::fill(counts.begin() + remainder, counts.end(), count * Ny);
+      std::fill(counts.begin(), counts.begin() + remainder, (count + 1) * ny);
+      std::fill(counts.begin() + remainder, counts.end(), count * ny);
 
       displs.resize(mpi_size, 0);
       std::partial_sum(counts.begin(), counts.end() - 1, displs.begin() + 1);
     }
 
-  const size_t Nx_local = (mpi_rank < remainder) ? (count + 1) : count;
+  // local number of rows, without ghost nodes
+  const size_t nx_local = (mpi_rank < remainder) ? (count + 1) : count;
+  // number of locally owned nodes, without ghost entries
+  const size_t n_local = nx_local * ny;
+  // number of locally owned nodes, with ghost entries
+  const size_t n_local_ghost = (nx_local + 2) * ny;
 
-  std::cout << "Number of rows on rank " << mpi_rank << ": " << Nx_local
+  std::cout << "Number of nodes on rank " << mpi_rank << ": " << n_local
             << std::endl;
 
-  std::vector<T> u_local(Nx_local * Ny);
+  std::vector<T> u_local(n_local_ghost);
 
-  MPI_Scatterv(u.data(),
-               counts.data(),
-               displs.data(),
-               mpi_data_v<T>,
-               u_local.data(),
-               u_local.size(),
-               mpi_data_v<T>,
-               0,
-               mpi_comm);
+  MPI_Scatterv(/*sendbuf=*/u.data() + ny,
+               /*sendcounts=*/counts.data(),
+               /*displs=*/displs.data(),
+               /*sendtype=*/mpi_data_v<T>,
+               /*recvbuf=*/u_local.data() + ny,
+               /*recvcount=*/n_local,
+               /*recvtype=*/mpi_data_v<T>,
+               /*root=*/0,
+               /*comm=*/mpi_comm);
+
+  // exchange boundary data
+  if (mpi_rank == 0)
+    {
+      std::copy(u.begin(), u.begin() + ny, u_local.begin());
+
+      MPI_Send(/*buf=*/u.data() + ((nx - 1) * ny),
+               /*count=*/ny,
+               /*datatype=*/mpi_data_v<T>,
+               /*dest=*/mpi_size - 1,
+               /*tag=*/0,
+               /*comm=*/mpi_comm);
+    }
+  else if (mpi_rank == mpi_size - 1)
+    {
+      MPI_Recv(/*buf=*/u_local.data() + (n_local_ghost - ny),
+               /*count=*/ny,
+               /*datatype=*/mpi_data_v<T>,
+               /*source=*/0,
+               /*tag=*/0,
+               /*comm=*/mpi_comm,
+               /*status=*/MPI_STATUS_IGNORE);
+    }
+
+  // exchange ghost cells with previous rank
+  if (mpi_rank != 0)
+    {
+      MPI_Sendrecv(/*sendbuf=*/u_local.data() + ny,
+                   /*sendcount=*/ny,
+                   /*sendtype=*/mpi_data_v<T>,
+                   /*dest=*/mpi_rank - 1,
+                   /*sendtag=*/0,
+                   /*recvbuf=*/u_local.data(),
+                   /*recvcount=*/ny,
+                   /*recvtype=*/mpi_data_v<T>,
+                   /*source=*/mpi_rank - 1,
+                   /*recvtag=*/0,
+                   /*comm=*/mpi_comm,
+                   /*status=*/MPI_STATUS_IGNORE);
+    }
+
+  // exchange ghost cells with next rank
+  if (mpi_rank != mpi_size - 1)
+    {
+      MPI_Sendrecv(/*sendbuf=*/u_local.data() + (n_local_ghost - 2 * ny),
+                   /*sendcount=*/ny,
+                   /*sendtype=*/mpi_data_v<T>,
+                   /*dest=*/mpi_rank + 1,
+                   /*sendtag=*/0,
+                   /*recvbuf=*/u_local.data() + (n_local_ghost - ny),
+                   /*recvcount=*/ny,
+                   /*recvtype=*/mpi_data_v<T>,
+                   /*source=*/mpi_rank + 1,
+                   /*recvtag=*/0,
+                   /*comm=*/mpi_comm,
+                   /*status=*/MPI_STATUS_IGNORE);
+    }
+
+  // make sure all the ranks executed the previous operations before starting
+  // the jacobi loop
+  MPI_Barrier(mpi_comm);
 
   // collect solution in one vector
-  MPI_Gatherv(u_local.data(),
-              u_local.size(),
-              mpi_data_v<T>,
-              u.data(),
-              counts.data(),
-              displs.data(),
-              mpi_data_v<T>,
-              0,
-              mpi_comm);
+  MPI_Gatherv(/*sendbuf=*/u_local.data() + ny,
+              /*sendcount=*/n_local,
+              /*sendtype=*/mpi_data_v<T>,
+              /*recvbuf=*/u.data() + ny,
+              /*recvcounts=*/counts.data(),
+              /*displs=*/displs.data(),
+              /*recvtype=*/mpi_data_v<T>,
+              /*root=*/0,
+              /*comm=*/mpi_comm);
 
   std::cout << "Hello world! This is rank " << mpi_rank << " out of "
             << mpi_size << " processors, on " << proc_name << "." << std::endl;
