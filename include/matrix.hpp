@@ -2,6 +2,7 @@
 #define LAPLACE_MATRIX_HPP
 
 #include <algorithm>
+#include <cassert>
 #include <vector>
 
 namespace laplace
@@ -44,6 +45,7 @@ namespace laplace
     T &
     operator()(const size_t &i, const size_t &j)
     {
+      assert("Out-of-range indices!" && i < n_rows && j < n_cols);
       return (*this)[i * n_cols + j];
     }
 
@@ -51,6 +53,7 @@ namespace laplace
     T
     operator()(const size_t &i, const size_t &j) const
     {
+      assert("Out-of-range indices!" && i < n_rows && j < n_cols);
       return (*this)[i * n_cols + j];
     }
 
