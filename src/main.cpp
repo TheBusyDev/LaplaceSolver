@@ -41,6 +41,8 @@ inline const MPI_Datatype mpi_data_v = mpi_data<T>::value;
 int
 main(int argc, char **argv)
 {
+  using namespace laplace;
+
   constexpr size_t DIM = 2;
 
   using T             = double;

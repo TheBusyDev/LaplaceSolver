@@ -4,59 +4,62 @@
 #include <algorithm>
 #include <vector>
 
-/**
- * @brief Matrix class.
- *
- * @tparam T The data type to be stored inside the matrix.
- *
- * This class inherits from a flat @c std::vector and offers a 2D matrix view
- * (with row-major ordering) through the @c operator() .
- */
-template <typename T>
-class Matrix : public std::vector<T>
+namespace laplace
 {
-public:
-  /// Constructor.
-  Matrix()
-    : n_rows(0)
-    , n_cols(0)
-  {}
-
-  /// Resize matrix, filling the entries with zeros.
-  void
-  resize(const size_t &n_rows_, const size_t &n_cols_)
+  /**
+   * @brief Matrix class.
+   *
+   * @tparam T The data type to be stored inside the matrix.
+   *
+   * This class inherits from a flat @c std::vector and offers a 2D matrix view
+   * (with row-major ordering) through the @c operator() .
+   */
+  template <typename T>
+  class Matrix : public std::vector<T>
   {
-    std::vector<T>::resize(n_rows_ * n_cols_, T{0.0});
-    n_rows = n_rows_;
-    n_cols = n_cols_;
-  }
+  public:
+    /// Constructor.
+    Matrix()
+      : n_rows(0)
+      , n_cols(0)
+    {}
 
-  /// Fill matrix entries with a given value.
-  void
-  fill(const T &value)
-  {
-    std::fill(this->begin(), this->end(), value);
-  }
+    /// Resize matrix, filling the entries with zeros.
+    void
+    resize(const size_t &n_rows_, const size_t &n_cols_)
+    {
+      std::vector<T>::resize(n_rows_ * n_cols_, T{0});
+      n_rows = n_rows_;
+      n_cols = n_cols_;
+    }
 
-  /// Return the entry at position {i, j} (non-const version).
-  T &
-  operator()(const size_t &i, const size_t &j)
-  {
-    return (*this)[i * n_cols + j];
-  }
+    /// Fill matrix entries with a given value.
+    void
+    fill(const T &value)
+    {
+      std::fill(this->begin(), this->end(), value);
+    }
 
-  /// Return the entry at position {i, j} (const version).
-  T
-  operator()(const size_t &i, const size_t &j) const
-  {
-    return (*this)[i * n_cols + j];
-  }
+    /// Return the entry at position {i, j} (non-const version).
+    T &
+    operator()(const size_t &i, const size_t &j)
+    {
+      return (*this)[i * n_cols + j];
+    }
 
-private:
-  /// The number of rows.
-  size_t n_rows;
-  /// The number of columns.
-  size_t n_cols;
-};
+    /// Return the entry at position {i, j} (const version).
+    T
+    operator()(const size_t &i, const size_t &j) const
+    {
+      return (*this)[i * n_cols + j];
+    }
+
+  private:
+    /// The number of rows.
+    size_t n_rows;
+    /// The number of columns.
+    size_t n_cols;
+  };
+} // namespace laplace
 
 #endif
