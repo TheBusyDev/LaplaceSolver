@@ -41,7 +41,7 @@ inline const MPI_Datatype mpi_data_v = mpi_data<T>::value;
 int
 main(int argc, char **argv)
 {
-  constexpr unsigned DIM = 2;
+  constexpr size_t DIM = 2;
 
   using T             = double;
   using point_type    = std::array<T, DIM>;
@@ -98,8 +98,8 @@ main(int argc, char **argv)
   std::vector<int> displs;
 
   // exlude boundary rows from scattering among ranks
-  const unsigned count     = (Nx - 2) / mpi_size;
-  const unsigned remainder = (Nx - 2) % mpi_size;
+  const size_t count     = (Nx - 2) / mpi_size;
+  const int    remainder = (Nx - 2) % mpi_size;
 
   // scatter among ranks
   if (mpi_rank == 0)
@@ -111,18 +111,18 @@ main(int argc, char **argv)
       // initialize points vector
       points.resize(Nx, Ny);
 
-      for (unsigned i = 0; i < Nx; ++i)
-        for (unsigned j = 0; j < Nx; ++j)
+      for (size_t i = 0; i < Nx; ++i)
+        for (size_t j = 0; j < Nx; ++j)
           points(i, j) = {i * dx, j * dy};
 
       // enforce boundary conditions
-      for (unsigned i = 0; i < Nx; ++i)
+      for (size_t i = 0; i < Nx; ++i)
         {
           u(i, 0)      = g_fun(points(i, 0));
           u(i, Ny - 1) = g_fun(points(i, Ny - 1));
         }
 
-      for (unsigned j = 0; j < Ny; ++j)
+      for (size_t j = 0; j < Ny; ++j)
         {
           u(0, j)      = g_fun(points(0, j));
           u(Nx - 1, j) = g_fun(points(Nx - 1, j));
@@ -137,7 +137,7 @@ main(int argc, char **argv)
       std::partial_sum(counts.begin(), counts.end() - 1, displs.begin() + 1);
     }
 
-  const unsigned Nx_local = (mpi_rank < remainder) ? (count + 1) : count;
+  const size_t Nx_local = (mpi_rank < remainder) ? (count + 1) : count;
 
   std::cout << "Number of rows on rank " << mpi_rank << ": " << Nx_local
             << std::endl;
