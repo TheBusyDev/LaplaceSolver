@@ -1,10 +1,12 @@
 #include <mpi.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <functional>
 #include <iostream>
 #include <numbers>
+#include <numeric>
 #include <vector>
 
 
@@ -81,13 +83,8 @@ main(int argc, char **argv)
   std::vector<T> u;
   // Vectors to store the number of elements to send to each
   // processor and the offset index where to start reading them from.
-  std::vector<int> send_counts;
-  std::vector<int> send_start_idx;
-
-  // Vectors to store the number of elements to receive from each
-  // processor and the offset index where to start writing them into.
-  std::vector<int> recv_counts;
-  std::vector<int> recv_start_idx;
+  std::vector<int> counts;
+  std::vector<int> displs;
 
   const unsigned count     = Nx / mpi_size;
   const unsigned remainder = Nx % mpi_size;
@@ -97,23 +94,12 @@ main(int argc, char **argv)
     {
       u.resize(Nx * Ny, u0);
 
-      send_counts.resize(mpi_size);
-      send_start_idx.resize(mpi_size);
-      recv_counts.resize(mpi_size);
-      recv_start_idx.resize(mpi_size);
+      counts.resize(mpi_size, 0);
+      std::fill(counts.begin(), counts.begin() + remainder, (count + 1) * Ny);
+      std::fill(counts.begin() + remainder, counts.end(), count * Ny);
 
-      unsigned start_idx = 0;
-
-      for (int i = 0; i < mpi_size; ++i)
-        {
-          recv_counts[i] = (i < remainder) ? (count + 1) : count;
-          send_counts[i] = recv_counts[i] * Ny;
-
-          recv_start_idx[i] = start_idx;
-          send_start_idx[i] = start_idx * Ny;
-
-          start_idx += recv_counts[i];
-        }
+      displs.resize(mpi_size, 0);
+      std::partial_sum(counts.begin(), counts.end() - 1, displs.begin() + 1);
     }
 
   const unsigned Nx_local = (mpi_rank < remainder) ? (count + 1) : count;
@@ -124,8 +110,8 @@ main(int argc, char **argv)
   std::vector<T> u_local(Nx_local * Ny);
 
   MPI_Scatterv(u.data(),
-               send_counts.data(),
-               send_start_idx.data(),
+               counts.data(),
+               displs.data(),
                mpi_data_v<T>,
                u_local.data(),
                u_local.size(),
@@ -133,16 +119,16 @@ main(int argc, char **argv)
                0,
                mpi_comm);
 
-  // TODO: collect solution in one vector
-  // MPI_Gatherv(result_local.data(),
-  //       n_rows_local,
-  //       mpi_data_v<T>,
-  //       result.data(),
-  //       recv_counts.data(),
-  //       recv_start_idx.data(),
-  //       mpi_data_v<T>,
-  //       0,
-  //       mpi_comm);
+  // collect solution in one vector
+  MPI_Gatherv(u_local.data(),
+              u_local.size(),
+              mpi_data_v<T>,
+              u.data(),
+              counts.data(),
+              displs.data(),
+              mpi_data_v<T>,
+              0,
+              mpi_comm);
 
   std::cout << "Hello world! This is rank " << mpi_rank << " out of "
             << mpi_size << " processors, on " << proc_name << "." << std::endl;
