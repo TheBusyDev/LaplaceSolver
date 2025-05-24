@@ -3,7 +3,7 @@ CXXFLAGS ?= -std=c++20
 CPPFLAGS ?= -fopenmp -Wall -pedantic -I./include
 
 EXEC     = main
-LDFLAGS  =
+LDFLAGS  = -fopenmp
 LDLIBS   =
 
 SRC      = $(wildcard src/*.cpp)

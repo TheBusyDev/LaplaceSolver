@@ -1,4 +1,5 @@
 #include <mpi.h>
+#include <omp.h>
 
 #include <algorithm>
 #include <array>
@@ -114,6 +115,7 @@ main(int argc, char **argv)
       p.resize(nx, ny);
       f.resize(nx, ny);
 
+#pragma omp parallel for shared(p, f)
       for (size_t i = 0; i < nx; ++i)
         for (size_t j = 0; j < ny; ++j)
           {
@@ -132,6 +134,8 @@ main(int argc, char **argv)
 
   // local number of rows, without ghost nodes
   const size_t nx_local = (mpi_rank < remainder) ? (count + 1) : count;
+  // local number of rows, with ghost nodes
+  const size_t nx_local_ghost = nx_local + 2;
   // number of locally owned nodes, without ghost entries
   const size_t n_local = nx_local * ny;
   // number of locally owned nodes, with ghost entries
@@ -140,13 +144,31 @@ main(int argc, char **argv)
   std::cout << "Number of nodes on rank " << mpi_rank << ": " << n_local
             << std::endl;
 
-  std::vector<T> u_local(n_local_ghost);
+  // initialize local solution vector
+  Matrix<T> u_local;
+  u_local.resize(nx_local_ghost, ny);
 
   MPI_Scatterv(/*sendbuf=*/u.data() + ny,
                /*sendcounts=*/counts.data(),
                /*displs=*/displs.data(),
                /*sendtype=*/mpi_data_v<T>,
                /*recvbuf=*/u_local.data() + ny,
+               /*recvcount=*/n_local,
+               /*recvtype=*/mpi_data_v<T>,
+               /*root=*/0,
+               /*comm=*/mpi_comm);
+
+  // initialize local forcing term vector
+  // TODO: create function to initialize f_local and u_local, also sending ghost
+  // entries
+  Matrix<T> f_local;
+  f_local.resize(nx_local_ghost, ny);
+
+  MPI_Scatterv(/*sendbuf=*/f.data() + ny,
+               /*sendcounts=*/counts.data(),
+               /*displs=*/displs.data(),
+               /*sendtype=*/mpi_data_v<T>,
+               /*recvbuf=*/f_local.data() + ny,
                /*recvcount=*/n_local,
                /*recvtype=*/mpi_data_v<T>,
                /*root=*/0,
@@ -212,6 +234,25 @@ main(int argc, char **argv)
   // make sure all the ranks executed the previous operations before starting
   // the jacobi loop
   MPI_Barrier(mpi_comm);
+
+  // jacobi loop
+  const unsigned k_max     = 1000;
+  const T        h_squared = h * h;
+  Matrix<T>      u_old     = u_local;
+
+  for (unsigned k = 0; k < k_max; ++k)
+    {
+      // std::cout << k << " iteration...\n";
+      // #pragma omp parallel for shared(u_local)
+      for (size_t i = 1; i < nx_local_ghost - 1; ++i)
+        for (size_t j = 1; j < ny - 1; ++j)
+          u_local(i, j) =
+            0.25 * (u_old(i - 1, j) + u_old(i + 1, j) + u_old(i, j - 1) +
+                    u_old(i, j + 1) + h_squared * f_local(i, j));
+
+      u_old = u_local;
+      // TODO: exchange ghost cells
+    }
 
   // collect solution in one vector
   MPI_Gatherv(/*sendbuf=*/u_local.data() + ny,
