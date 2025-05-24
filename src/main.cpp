@@ -9,6 +9,8 @@
 #include <numeric>
 #include <vector>
 
+#include "matrix.hpp"
+
 
 /// @brief MPI data to send data between ranks.
 template <std::floating_point T>
@@ -65,35 +67,68 @@ main(int argc, char **argv)
   MPI_Get_processor_name(proc_name, &name_length);
 
   // initialize data
-  const T        Lx = 1.0;
-  const T        Ly = 1.0;
-  const T        u0 = 1.0; // initial guess
-  const unsigned Nx = 10;
-  const unsigned Ny = 10;
+  const T      Lx = 1.0;
+  const T      Ly = 1.0;
+  const T      u0 = 1.0; // initial guess
+  const size_t Nx = 10;
+  const size_t Ny = 10;
+  const T      dx = Lx / (Nx - 1);
+  const T      dy = Ly / (Ny - 1);
+  const T      h  = std::max(dx, dy);
 
-  // exact solution and forcing term, as lambda functions
-  function_type u_ex = [](const point_type &p) {
+  // exact solution, boundary conditions and forcing term, as lambda functions
+  function_type u_fun = [](const point_type &p) {
     return sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
   };
 
-  function_type f_ex = [](const point_type &p) {
+  function_type g_fun = [](const point_type &) { return static_cast<T>(0.0); };
+
+  function_type f_fun = [](const point_type &p) {
     return 8 * pi * pi * sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
   };
 
-  std::vector<T> u;
+  // solution vector
+  Matrix<T> u;
+  // points vector
+  Matrix<point_type> points;
+
   // Vectors to store the number of elements to send to each
   // processor and the offset index where to start reading them from.
   std::vector<int> counts;
   std::vector<int> displs;
 
-  const unsigned count     = Nx / mpi_size;
-  const unsigned remainder = Nx % mpi_size;
+  // exlude boundary rows from scattering among ranks
+  const unsigned count     = (Nx - 2) / mpi_size;
+  const unsigned remainder = (Nx - 2) % mpi_size;
 
-  // scatter among all the processors
+  // scatter among ranks
   if (mpi_rank == 0)
     {
-      u.resize(Nx * Ny, u0);
+      // initialize solution with initial guess and boundary conditions
+      u.resize(Nx, Ny);
+      u.fill(u0);
 
+      // initialize points vector
+      points.resize(Nx, Ny);
+
+      for (unsigned i = 0; i < Nx; ++i)
+        for (unsigned j = 0; j < Nx; ++j)
+          points(i, j) = {i * dx, j * dy};
+
+      // enforce boundary conditions
+      for (unsigned i = 0; i < Nx; ++i)
+        {
+          u(i, 0)      = g_fun(points(i, 0));
+          u(i, Ny - 1) = g_fun(points(i, Ny - 1));
+        }
+
+      for (unsigned j = 0; j < Ny; ++j)
+        {
+          u(0, j)      = g_fun(points(0, j));
+          u(Nx - 1, j) = g_fun(points(Nx - 1, j));
+        }
+
+      // enforce counters and displacements to scatter data among threads
       counts.resize(mpi_size, 0);
       std::fill(counts.begin(), counts.begin() + remainder, (count + 1) * Ny);
       std::fill(counts.begin() + remainder, counts.end(), count * Ny);
