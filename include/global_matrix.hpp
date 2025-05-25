@@ -34,10 +34,8 @@ namespace laplace::MPI
       // initialize data on master rank only
       if (this->mpi_rank == 0)
         {
-          // resize underlying vector
-          this->n_rows = n_rows_;
-          this->n_cols = n_cols_;
-          this->values.resize(n_rows_ * n_cols_, fill_in_value);
+          // resize the underlying vector
+          this->resize(n_rows_, n_cols_, fill_in_value);
 
           // fill counts and displacements to scatter data later
           counts.resize(this->mpi_size, 0);
