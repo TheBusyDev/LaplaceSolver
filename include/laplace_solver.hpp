@@ -29,10 +29,12 @@ namespace laplace
                   const T             &g,
                   const function_type &f_fun,
                   const size_t        &max_iter_,
+                  const T             &tol_,
                   const MPI_Comm      &mpi_comm_)
       : n(n_)
       , h((right - left) / (n_ - 1))
       , max_iter(max_iter_)
+      , tol(tol_)
       , u(n_, n_, g, mpi_comm_)
       , h_squared_f(n_, n_, 0, mpi_comm_)
       , points(n_, n_, {0, 0}, mpi_comm_)
@@ -96,28 +98,35 @@ namespace laplace
     void
     solve_sequential()
     {
-      if (mpi_rank == 0)
-        std::cout << "Solving Laplace problem in sequential mode...\n";
+      std::cout << "\nSolving Laplace problem in sequential mode...\n\n";
 
       int old_num_threads = omp_get_num_threads();
       omp_set_num_threads(1); // run sequentially (on 1 thread only)
 
+      T      l2_error = tol + 1;
+      size_t k        = 0;
+
       MPI::GlobalMatrix<T> u_old = u;
 
-      for (size_t k = 0; k < max_iter; ++k)
+      while (k < max_iter && l2_error > tol)
         {
+          ++k;
           u_old = u;
 
           for (size_t i = 1; i < n - 1; ++i)
             for (size_t j = 1; j < n - 1; ++j)
               u(i, j) = jacobi_update(i, j, u_old, h_squared_f);
 
-          const T l2_error = u.compute_l2_error(h, u_old);
+          l2_error = u.compute_l2_error(h, u_old);
 
-          if (mpi_rank == 0)
-            std::cout << "Iteration " << k
-                      << ", convergence criterion: " << l2_error << "\n";
+          std::cout << "Iteration " << k
+                    << ", convergence criterion: " << l2_error << "\n";
         }
+
+      if (k == max_iter - 1)
+        std::cerr << "\nERROR: Jacobi iterations did not converge!\n";
+      else
+        std::cout << "\nConverged in " << k << " iterations!\n";
 
       // restore old number of threads
       omp_set_num_threads(old_num_threads);
@@ -145,7 +154,7 @@ namespace laplace
       const auto &[n_rows, n_cols] = u_local.size();
 
       // perform jacobi iterations
-      for (unsigned k = 0; k < max_iter; ++k)
+      for (size_t k = 0; k < max_iter; ++k)
         {
           u_old = u_local;
 
@@ -177,7 +186,9 @@ namespace laplace
     /// Mesh spacing.
     const T h;
     /// Maximum number of jacobi iterations.
-    const T max_iter;
+    const size_t max_iter;
+    /// The tolerance to stop the jacobi iterations.
+    const T tol;
 
     /// Solution matrix.
     MPI::GlobalMatrix<T> u;

@@ -24,6 +24,9 @@ main(int argc, char **argv)
   const size_t n     = 11;
   const T      g     = 0; // boundary values
 
+  const size_t max_iter = 1000;
+  const T      tol      = 1e-16;
+
   // exact solution, boundary conditions and forcing term, as lambda functions
   function_type u_ex = [](const point_type &p) {
     return sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
@@ -33,7 +36,7 @@ main(int argc, char **argv)
     return 8 * pi * pi * sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
   };
 
-  LaplaceSolver ls(left, right, n, g, f_ex, 1000, mpi_comm);
+  LaplaceSolver ls(left, right, n, g, f_ex, max_iter, tol, mpi_comm);
   ls.solve();
 
   // finalize MPI
