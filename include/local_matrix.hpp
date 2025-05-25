@@ -7,6 +7,19 @@
 
 namespace laplace::MPI
 {
+  // Forward declaration.
+  template <typename T>
+  class GlobalMatrix;
+
+  /**
+   * @brief Local matrix class.
+   *
+   * This class is used to represent local matrices, which are generated after
+   * the global matrix has been scattered among all the ranks.
+   *
+   * @note In order to initialize the local matrix correctly, refer to
+   * GlobalMatrix::scatter method.
+   */
   template <typename T>
   class LocalMatrix : public BaseMatrix<T>
   {
@@ -15,7 +28,7 @@ namespace laplace::MPI
     using BaseMatrix<T>::BaseMatrix;
 
     /**
-     * @brief Exchange ghost entries with partner ranks.
+     * @brief Exchange ghost entries with other ranks.
      *
      * This method exchanges ghost entries with adjacent ranks.
      *
@@ -61,6 +74,11 @@ namespace laplace::MPI
                        /*status=*/MPI_STATUS_IGNORE);
         }
     }
+
+  private:
+    /// Define GlobalMatrix as a friend class, needed to scatter and gather data
+    /// among ranks.
+    friend class GlobalMatrix<T>;
   };
 } // namespace laplace::MPI
 
