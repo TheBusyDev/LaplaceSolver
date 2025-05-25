@@ -2,13 +2,13 @@
 #define LAPLACE_LAPLACE_SOLVER_HPP
 
 #include <cmath>
+#include <iostream>
 #include <mpi.h>
 #include <omp.h>
 
 #include "global_matrix.hpp"
 #include "local_matrix.hpp"
 #include "type_traits.hpp"
-#include "utils.hpp"
 
 namespace laplace
 {
@@ -96,7 +96,9 @@ namespace laplace
     void
     solve_sequential()
     {
-      utils::print(mpi_rank, "Solving Laplace problem in sequential mode...");
+      if (mpi_rank == 0)
+        std::cout << "Solving Laplace problem in sequential mode...\n";
+
       int old_num_threads = omp_get_num_threads();
       omp_set_num_threads(1); // run sequentially (on 1 thread only)
 
@@ -110,7 +112,11 @@ namespace laplace
             for (size_t j = 1; j < n - 1; ++j)
               u(i, j) = jacobi_update(i, j, u_old, h_squared_f);
 
-          utils::print(mpi_rank, "Iteration " + std::to_string(k) + "...");
+          const T l2_error = u.compute_l2_error(h, u_old);
+
+          if (mpi_rank == 0)
+            std::cout << "Iteration " << k
+                      << ", convergence criterion: " << l2_error << "\n";
         }
 
       // restore old number of threads
@@ -120,9 +126,9 @@ namespace laplace
     void
     solve_parallel()
     {
-      utils::print(mpi_rank,
-                   "Solving Laplace problem in parallel mode...\n"
-                   "Scattering data among the ranks...");
+      if (mpi_rank == 0)
+        std::cout << "Solving Laplace problem in parallel mode...\n"
+                  << "Scattering data among the ranks...\n";
 
       // scatter global matrix among all the ranks
       MPI::LocalMatrix<T> u_local(mpi_comm);
@@ -130,9 +136,9 @@ namespace laplace
       u.scatter(u_local);
       h_squared_f.scatter(h_squared_f_local);
 
-      utils::print(mpi_rank,
-                   "Data scattered sucessfully!\n"
-                   "Starting Jacobi iterations...");
+      if (mpi_rank == 0)
+        std::cout << "Data scattered sucessfully!\n"
+                  << "Starting Jacobi iterations...\n";
 
       // define old solution matrix
       MPI::LocalMatrix<T> u_old    = u_local;
@@ -149,14 +155,21 @@ namespace laplace
               u_local(i, j) = jacobi_update(i, j, u_old, h_squared_f_local);
 
           u_local.exchange_ghost_entries();
+          const T l2_error = u_local.compute_l2_error(h, u_old);
 
-          utils::print(mpi_rank, "Iteration " + std::to_string(k) + "...");
+          if (mpi_rank == 0)
+            std::cout << "Iteration " << k
+                      << ", convergence criterion: " << l2_error << "\n";
         }
 
       // gather data from all the ranks
-      utils::print(mpi_rank, "Gathering data from all the ranks...");
+      if (mpi_rank == 0)
+        std::cout << "Gathering data from all the ranks...\n";
+
       u.gather(u_local);
-      utils::print(mpi_rank, "Data gathered successfully!");
+
+      if (mpi_rank == 0)
+        std::cout << "Data gathered successfully!\n";
     }
 
     /// Number of nodes per each side of the domain.
