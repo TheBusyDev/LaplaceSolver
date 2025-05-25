@@ -110,7 +110,6 @@ namespace laplace
 
       while (k < max_iter && l2_error > tol)
         {
-          ++k;
           u_old = u;
 
           for (size_t i = 1; i < n - 1; ++i)
@@ -118,9 +117,9 @@ namespace laplace
               u(i, j) = jacobi_update(i, j, u_old, h_squared_f);
 
           l2_error = u.compute_l2_error(h, u_old);
-
           std::cout << "Iteration " << k
                     << ", convergence criterion: " << l2_error << "\n";
+          ++k;
         }
 
       if (k == max_iter - 1)
@@ -149,12 +148,14 @@ namespace laplace
         std::cout << "Data scattered sucessfully!\n"
                   << "Starting Jacobi iterations...\n";
 
-      // define old solution matrix
+      // perform jacobi iterations
+      bool   has_converged = false;
+      size_t k             = 0;
+
       MPI::LocalMatrix<T> u_old    = u_local;
       const auto &[n_rows, n_cols] = u_local.size();
 
-      // perform jacobi iterations
-      for (size_t k = 0; k < max_iter; ++k)
+      while (k < max_iter && !has_converged)
         {
           u_old = u_local;
 
@@ -166,9 +167,18 @@ namespace laplace
           u_local.exchange_ghost_entries();
           const T l2_error = u_local.compute_l2_error(h, u_old);
 
+          const bool has_converged_locally = l2_error < tol;
+          MPI_Allreduce(/*sendbuf=*/&has_converged_locally,
+                        /*recvbuf=*/&has_converged,
+                        /*count=*/1,
+                        /*datatype=*/MPI_CXX_BOOL,
+                        /*op=*/MPI_LAND,
+                        /*comm=*/mpi_comm);
+
           if (mpi_rank == 0)
             std::cout << "Iteration " << k
                       << ", convergence criterion: " << l2_error << "\n";
+          ++k;
         }
 
       // gather data from all the ranks
