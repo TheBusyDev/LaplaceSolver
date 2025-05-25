@@ -70,14 +70,12 @@ main(int argc, char **argv)
   MPI_Get_processor_name(proc_name, &name_length);
 
   // initialize data
-  const T      lx = 1.0;
-  const T      ly = 1.0;
-  const size_t nx = 11;
-  const size_t ny = 11;
-  const T      dx = lx / (nx - 1);
-  const T      dy = ly / (ny - 1);
-  const T      h  = std::max(dx, dy);
-  const T      g  = 0; // boundary values
+  const T      left  = 0.0;
+  const T      right = 1.0;
+  const T      len   = right - left;
+  const size_t n     = 11;
+  const T      h     = len / (n - 1);
+  const T      g     = 0; // boundary values
 
   // exact solution, boundary conditions and forcing term, as lambda functions
   function_type u_ex = [](const point_type &p) {
@@ -101,59 +99,59 @@ main(int argc, char **argv)
   std::vector<int> displs;
 
   // exlude boundary rows from scattering among ranks
-  const size_t count     = (nx - 2) / mpi_size;
-  const int    remainder = (nx - 2) % mpi_size;
+  const size_t count     = (n - 2) / mpi_size;
+  const int    remainder = (n - 2) % mpi_size;
 
   // scatter among ranks
   if (mpi_rank == 0)
     {
       // initialize solution with boundary conditions
-      u.resize(nx, ny);
+      u.resize(n, n);
       u.fill(g);
 
       // initialize points and forcing term vector at each node
-      p.resize(nx, ny);
-      f.resize(nx, ny);
+      p.resize(n, n);
+      f.resize(n, n);
 
 #pragma omp parallel for shared(p, f)
-      for (size_t i = 0; i < nx; ++i)
-        for (size_t j = 0; j < ny; ++j)
+      for (size_t i = 0; i < n; ++i)
+        for (size_t j = 0; j < n; ++j)
           {
-            p(i, j) = {i * dx, j * dy};
+            p(i, j) = {left + i * h, left + j * h};
             f(i, j) = f_ex(p(i, j));
           }
 
       // enforce counters and displacements to scatter data among ranks
       counts.resize(mpi_size, 0);
-      std::fill(counts.begin(), counts.begin() + remainder, (count + 1) * ny);
-      std::fill(counts.begin() + remainder, counts.end(), count * ny);
+      std::fill(counts.begin(), counts.begin() + remainder, (count + 1) * n);
+      std::fill(counts.begin() + remainder, counts.end(), count * n);
 
       displs.resize(mpi_size, 0);
       std::partial_sum(counts.begin(), counts.end() - 1, displs.begin() + 1);
     }
 
   // local number of rows, without ghost nodes
-  const size_t nx_local = (mpi_rank < remainder) ? (count + 1) : count;
+  const size_t n_local_rows = (mpi_rank < remainder) ? (count + 1) : count;
   // local number of rows, with ghost nodes
-  const size_t nx_local_ghost = nx_local + 2;
+  const size_t n_local_rows_ghost = n_local_rows + 2;
   // number of locally owned nodes, without ghost entries
-  const size_t n_local = nx_local * ny;
+  const size_t n_local_nodes = n_local_rows * n;
   // number of locally owned nodes, with ghost entries
-  const size_t n_local_ghost = (nx_local + 2) * ny;
+  const size_t n_local_nodes_ghost = n_local_rows_ghost * n;
 
-  std::cout << "Number of nodes on rank " << mpi_rank << ": " << n_local
-            << std::endl;
+  std::cout << "Number of rows on rank " << mpi_rank << ": "
+            << n_local_rows_ghost << std::endl;
 
   // initialize local solution vector
   Matrix<T> u_local;
-  u_local.resize(nx_local_ghost, ny);
+  u_local.resize(n_local_rows_ghost, n);
 
-  MPI_Scatterv(/*sendbuf=*/u.data() + ny,
+  MPI_Scatterv(/*sendbuf=*/u.data() + n,
                /*sendcounts=*/counts.data(),
                /*displs=*/displs.data(),
                /*sendtype=*/mpi_data_v<T>,
-               /*recvbuf=*/u_local.data() + ny,
-               /*recvcount=*/n_local,
+               /*recvbuf=*/u_local.data() + n,
+               /*recvcount=*/n_local_nodes,
                /*recvtype=*/mpi_data_v<T>,
                /*root=*/0,
                /*comm=*/mpi_comm);
@@ -162,14 +160,14 @@ main(int argc, char **argv)
   // TODO: create function to initialize f_local and u_local, also sending ghost
   // entries
   Matrix<T> f_local;
-  f_local.resize(nx_local_ghost, ny);
+  f_local.resize(n_local_rows_ghost, n);
 
-  MPI_Scatterv(/*sendbuf=*/f.data() + ny,
+  MPI_Scatterv(/*sendbuf=*/f.data() + n,
                /*sendcounts=*/counts.data(),
                /*displs=*/displs.data(),
                /*sendtype=*/mpi_data_v<T>,
-               /*recvbuf=*/f_local.data() + ny,
-               /*recvcount=*/n_local,
+               /*recvbuf=*/f_local.data() + n,
+               /*recvcount=*/n_local_nodes,
                /*recvtype=*/mpi_data_v<T>,
                /*root=*/0,
                /*comm=*/mpi_comm);
@@ -177,10 +175,10 @@ main(int argc, char **argv)
   // exchange boundary data
   if (mpi_rank == 0)
     {
-      std::copy(u.begin(), u.begin() + ny, u_local.begin());
+      std::copy(u.begin(), u.begin() + n, u_local.begin());
 
-      MPI_Send(/*buf=*/u.data() + ((nx - 1) * ny),
-               /*count=*/ny,
+      MPI_Send(/*buf=*/u.data() + ((n - 1) * n),
+               /*count=*/n,
                /*datatype=*/mpi_data_v<T>,
                /*dest=*/mpi_size - 1,
                /*tag=*/0,
@@ -188,8 +186,8 @@ main(int argc, char **argv)
     }
   else if (mpi_rank == mpi_size - 1)
     {
-      MPI_Recv(/*buf=*/u_local.data() + (n_local_ghost - ny),
-               /*count=*/ny,
+      MPI_Recv(/*buf=*/u_local.data() + (n_local_nodes_ghost - n),
+               /*count=*/n,
                /*datatype=*/mpi_data_v<T>,
                /*source=*/0,
                /*tag=*/0,
@@ -200,13 +198,13 @@ main(int argc, char **argv)
   // exchange ghost cells with previous rank
   if (mpi_rank != 0)
     {
-      MPI_Sendrecv(/*sendbuf=*/u_local.data() + ny,
-                   /*sendcount=*/ny,
+      MPI_Sendrecv(/*sendbuf=*/u_local.data() + n,
+                   /*sendcount=*/n,
                    /*sendtype=*/mpi_data_v<T>,
                    /*dest=*/mpi_rank - 1,
                    /*sendtag=*/0,
                    /*recvbuf=*/u_local.data(),
-                   /*recvcount=*/ny,
+                   /*recvcount=*/n,
                    /*recvtype=*/mpi_data_v<T>,
                    /*source=*/mpi_rank - 1,
                    /*recvtag=*/0,
@@ -217,13 +215,13 @@ main(int argc, char **argv)
   // exchange ghost cells with next rank
   if (mpi_rank != mpi_size - 1)
     {
-      MPI_Sendrecv(/*sendbuf=*/u_local.data() + (n_local_ghost - 2 * ny),
-                   /*sendcount=*/ny,
+      MPI_Sendrecv(/*sendbuf=*/u_local.data() + (n_local_nodes_ghost - 2 * n),
+                   /*sendcount=*/n,
                    /*sendtype=*/mpi_data_v<T>,
                    /*dest=*/mpi_rank + 1,
                    /*sendtag=*/0,
-                   /*recvbuf=*/u_local.data() + (n_local_ghost - ny),
-                   /*recvcount=*/ny,
+                   /*recvbuf=*/u_local.data() + (n_local_nodes_ghost - n),
+                   /*recvcount=*/n,
                    /*recvtype=*/mpi_data_v<T>,
                    /*source=*/mpi_rank + 1,
                    /*recvtag=*/0,
@@ -238,27 +236,28 @@ main(int argc, char **argv)
   // jacobi loop
   const unsigned k_max     = 1000;
   const T        h_squared = h * h;
-  Matrix<T>      u_old     = u_local;
+  Matrix<T>      u_old;
 
   for (unsigned k = 0; k < k_max; ++k)
     {
+      u_old = u_local;
+
       // std::cout << k << " iteration...\n";
       // #pragma omp parallel for shared(u_local)
-      for (size_t i = 1; i < nx_local_ghost - 1; ++i)
-        for (size_t j = 1; j < ny - 1; ++j)
+      for (size_t i = 1; i < n_local_rows_ghost - 1; ++i)
+        for (size_t j = 1; j < n - 1; ++j)
           u_local(i, j) =
             0.25 * (u_old(i - 1, j) + u_old(i + 1, j) + u_old(i, j - 1) +
                     u_old(i, j + 1) + h_squared * f_local(i, j));
 
-      u_old = u_local;
       // TODO: exchange ghost cells
     }
 
   // collect solution in one vector
-  MPI_Gatherv(/*sendbuf=*/u_local.data() + ny,
-              /*sendcount=*/n_local,
+  MPI_Gatherv(/*sendbuf=*/u_local.data() + n,
+              /*sendcount=*/n_local_nodes,
               /*sendtype=*/mpi_data_v<T>,
-              /*recvbuf=*/u.data() + ny,
+              /*recvbuf=*/u.data() + n,
               /*recvcounts=*/counts.data(),
               /*displs=*/displs.data(),
               /*recvtype=*/mpi_data_v<T>,
