@@ -28,11 +28,11 @@ namespace laplace
                   const size_t        &max_iter_,
                   const MPI_Comm      &mpi_comm_)
       : n(n_)
-      , h((right - left) / (n - 1))
+      , h((right - left) / (n_ - 1))
       , max_iter(max_iter_)
-      , u(n, n, g, mpi_comm)
-      , h_squared_f(n, n, 0, mpi_comm)
-      , points(n, n, {0, 0}, mpi_comm)
+      , u(n_, n_, g, mpi_comm_)
+      , h_squared_f(n_, n_, 0, mpi_comm_)
+      , points(n_, n_, {0, 0}, mpi_comm_)
       , mpi_comm(mpi_comm_)
     {
       // initialize MPI variables
