@@ -2,6 +2,7 @@
 #define LAPLACE_MPI_GLOBAL_MATRIX_HPP
 
 #include <algorithm>
+#include <cassert>
 #include <mpi.h>
 #include <numeric>
 
@@ -27,6 +28,8 @@ namespace laplace::MPI
       const int    remainder = (this->n_rows - 2) % this->mpi_size;
 
       n_local_rows = (this->mpi_rank < remainder) ? (quotient + 1) : quotient;
+      // reserve 2 more rows for ghost entries
+      n_local_ghost_rows = n_local_rows + 2;
 
       // initialize data on master rank only
       if (this->mpi_rank == 0)
@@ -52,12 +55,12 @@ namespace laplace::MPI
         }
     }
 
-    /// Resize the local matrices and scatter data among ranks.
+    /// Resize the local matrices and scatter entries among ranks.
     void
     scatter(LocalMatrix<T> &m_local)
     {
       // resize local matrix
-      m_local.resize(n_local_rows, this->n_cols);
+      m_local.resize(n_local_ghost_rows, this->n_cols);
 
       // scatter data among ranks
       MPI_Scatterv(/*sendbuf=*/this->values.data() + this->n_cols,
@@ -72,6 +75,27 @@ namespace laplace::MPI
 
       setup_boundary_entries(m_local);
       m_local.exchange_ghost_entries();
+    }
+
+    /// Gather entries from all the ranks.
+    void
+    gather(LocalMatrix<T> &m_local)
+    {
+      assert("Local and global matrix must store the same data type!" &&
+             m_local.mpi_data_type == this->mpi_data_type);
+      assert("Local and global matrices must have compatible size!" &&
+             m_local.n_rows == n_local_ghost_rows &&
+             m_local.n_cols == this->n_cols);
+
+      MPI_Gatherv(/*sendbuf=*/m_local.values.data() + this->n_cols,
+                  /*sendcount=*/n_local_rows * this->n_cols,
+                  /*sendtype=*/this->mpi_data_type,
+                  /*recvbuf=*/this->values.data() + this->n_cols,
+                  /*recvcounts=*/counts.data(),
+                  /*displs=*/displs.data(),
+                  /*recvtype=*/this->mpi_data_type,
+                  /*root=*/0,
+                  /*comm=*/this->mpi_comm);
     }
 
   protected:
@@ -106,8 +130,10 @@ namespace laplace::MPI
         }
     }
 
-    /// The number of locally owned rows.
+    /// The number of locally owned rows, without ghost entries.
     size_t n_local_rows;
+    /// The number of locally owned rows, with ghost entries.
+    size_t n_local_ghost_rows;
 
     /// Vector containing the number of elements per rank.
     std::vector<int> counts;
