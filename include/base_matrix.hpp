@@ -35,13 +35,30 @@ namespace laplace::MPI
     /// Virtual destructor.
     virtual ~BaseMatrix() = default;
 
-    /// Resize the matrix, filling the entries with zeros.
+    /**
+     * @brief Resize the matrix, filling the entries with zeros.
+     *
+     * @param n_rows_ The number of rows.
+     * @param n_cols_ The number of columns.
+     *
+     * @note @c shrink_to_fit is called inside this method to ensure that
+     * the correct amount of memory is allocated for the underlying vector.
+     */
     void
     resize(const size_t &n_rows_, const size_t &n_cols_)
     {
       values.resize(n_rows_ * n_cols_, T{0});
+      values.shrink_to_fit();
       n_rows = n_rows_;
       n_cols = n_cols_;
+    }
+
+    /// Clear the underlying vector and free up memory.
+    /// Equivalent to @c resize(0,0) .
+    void
+    clear()
+    {
+      resize(0, 0);
     }
 
     /// Return the entry at position {i, j} (non-const version).
