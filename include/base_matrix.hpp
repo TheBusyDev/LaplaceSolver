@@ -20,43 +20,14 @@ namespace laplace::MPI
   {
   public:
     /// Constructor.
-    BaseMatrix(const size_t   &n_rows_,
-               const size_t   &n_cols_,
-               const T        &fill_in_value,
-               const MPI_Comm &mpi_comm_)
-      : n_rows(n_rows_)
-      , n_cols(n_cols_)
+    BaseMatrix(const MPI_Comm &mpi_comm_)
+      : n_rows(0)
+      , n_cols(0)
       , mpi_comm(mpi_comm_)
     {
       /// initialize MPI variables
       MPI_Comm_size(mpi_comm, &mpi_size);
       MPI_Comm_rank(mpi_comm, &mpi_rank);
-
-      // exlude boundary rows from scattering among ranks, since they are
-      // inactive
-      const size_t quotient  = (n_rows - 2) / mpi_size;
-      const int    remainder = (n_rows - 2) % mpi_size;
-
-      n_local_rows = (mpi_rank < remainder) ? (quotient + 1) : quotient;
-
-      // initialize data on master rank only
-      if (mpi_rank == 0)
-        {
-          values.resize(n_rows * n_cols, fill_in_value);
-
-          counts.resize(mpi_size, 0);
-          std::fill(counts.begin(),
-                    counts.begin() + remainder,
-                    (quotient + 1) * n_cols);
-          std::fill(counts.begin() + remainder,
-                    counts.end(),
-                    quotient * n_cols);
-
-          displs.resize(mpi_size, 0);
-          std::partial_sum(counts.begin(),
-                           counts.end() - 1,
-                           displs.begin() + 1);
-        }
     }
 
     /// Virtual destructor.
@@ -80,11 +51,9 @@ namespace laplace::MPI
 
   protected:
     /// The number of rows.
-    const size_t n_rows;
+    size_t n_rows;
     /// The number of columns.
-    const size_t n_cols;
-    /// The number of locally owned rows.
-    size_t n_local_rows;
+    size_t n_cols;
     /// The matrix entries, stored in a @c std::vector .
     std::vector<T> values;
 
@@ -94,11 +63,6 @@ namespace laplace::MPI
     int mpi_size;
     /// Rank number of the current process.
     int mpi_rank;
-
-    /// Vector containing the number of elements per rank.
-    std::vector<int> counts;
-    /// Vector containing the displacements to scatter data among ranks.
-    std::vector<int> displs;
   };
 } // namespace laplace::MPI
 
