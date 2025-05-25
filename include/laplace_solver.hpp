@@ -10,6 +10,7 @@
 
 namespace laplace
 {
+  /// TODO: write docs
   template <std::floating_point T>
   class LaplaceSolver
   {
@@ -99,8 +100,8 @@ namespace laplace
       // scatter global matrix among all the ranks
       MPI::LocalMatrix<T> u_local(mpi_comm);
       u.scatter(u_local);
-      MPI::LocalMatrix<T> u_old = u_local;
-      const auto &[n_local, _]  = u_local.size();
+      MPI::LocalMatrix<T> u_old    = u_local;
+      const auto &[n_rows, n_cols] = u_local.size();
 
       // perform jacobi iterations
       for (unsigned k = 0; k < max_iter; ++k)
@@ -108,8 +109,8 @@ namespace laplace
           u_old = u_local;
 
 #pragma omp parallel for shared(u_local)
-          for (size_t i = 1; i < n_local - 1; ++i)
-            for (size_t j = 1; j < n_local - 1; ++j)
+          for (size_t i = 1; i < n_rows - 1; ++i)
+            for (size_t j = 1; j < n_cols - 1; ++j)
               u_local(i, j) = jacobi_update(i, j, u_old);
 
           u_local.exchange_ghost_entries();
