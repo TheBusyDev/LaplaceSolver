@@ -23,12 +23,13 @@ namespace laplace
     /// Constructor
     LaplaceSolver(const T             &left,
                   const T             &right,
-                  const size_t        &n,
+                  const size_t        &n_,
                   const T             &g,
                   const function_type &f_fun,
                   const size_t        &max_iter_,
                   const MPI_Comm      &mpi_comm)
-      : h((right - left) / (n - 1))
+      : n(n_)
+      , h((right - left) / (n - 1))
       , max_iter(max_iter_)
       , u(n, n, g, mpi_comm)
       , h_squared_f(n, n, 0, mpi_comm)
@@ -64,8 +65,7 @@ namespace laplace
       if (mpi_size == 1)
         solve_sequential();
       else
-        { // TODO.
-        }
+        solve_parallel();
     }
 
   private:
@@ -82,7 +82,6 @@ namespace laplace
     solve_sequential()
     {
       MPI::GlobalMatrix<T> u_old = u;
-      const auto &[n, _]         = u.size();
 
       for (size_t k = 0; k < max_iter; ++k)
         {
@@ -94,6 +93,34 @@ namespace laplace
         }
     }
 
+    void
+    solve_parallel()
+    {
+      // scatter global matrix among all the ranks
+      MPI::LocalMatrix<T> u_local;
+      u.scatter(u_local);
+      MPI::LocalMatrix<T> u_old = u_local;
+      const auto &[n_local, _]  = u_local.size();
+
+      // perform jacobi iterations
+      for (unsigned k = 0; k < max_iter; ++k)
+        {
+          u_old = u_local;
+
+#pragma omp parallel for shared(u_local)
+          for (size_t i = 1; i < n_local - 1; ++i)
+            for (size_t j = 1; j < n_local - 1; ++j)
+              u_local(i, j) = jacobi_update(i, j, u_old);
+
+          u_local.exchange_ghost_entries();
+        }
+
+      // gather data from all the ranks
+      u.gather(u_local);
+    }
+
+    /// Number of nodes per each side of the domain.
+    const size_t n;
     /// Mesh spacing.
     const T h;
     /// Maximum number of jacobi iterations.

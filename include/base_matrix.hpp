@@ -3,6 +3,7 @@
 
 #include <cassert>
 #include <mpi.h>
+#include <utility>
 #include <vector>
 
 #include "type_traits.hpp"
@@ -34,6 +35,13 @@ namespace laplace::MPI
 
     /// Virtual destructor.
     virtual ~BaseMatrix() = default;
+
+    /// Return matrix size as a @c std::pair .
+    std::pair<size_t, size_t>
+    size() const
+    {
+      return {n_rows, n_cols};
+    }
 
     /**
      * @brief Resize the matrix, filling the entries the specified value.
