@@ -37,10 +37,13 @@ namespace laplace::MPI
                  const MPI_Comm &mpi_comm_)
       : BaseMatrix<T>(mpi_comm_)
     {
+      this->n_rows = n_rows_;
+      this->n_cols = n_cols_;
+
       // exlude boundary rows from scattering among ranks, since they are
       // inactive
-      const size_t quotient  = (this->n_rows - 2) / this->mpi_size;
-      const int    remainder = (this->n_rows - 2) % this->mpi_size;
+      const size_t quotient  = (n_rows_ - 2) / this->mpi_size;
+      const int    remainder = (n_rows_ - 2) % this->mpi_size;
 
       n_local_rows = (this->mpi_rank < remainder) ? (quotient + 1) : quotient;
       // reserve 2 more rows for ghost entries
