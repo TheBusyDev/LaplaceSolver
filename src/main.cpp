@@ -243,7 +243,7 @@ main(int argc, char **argv)
       u_old = u_local;
 
       // std::cout << k << " iteration...\n";
-      // #pragma omp parallel for shared(u_local)
+#pragma omp parallel for shared(u_local)
       for (size_t i = 1; i < n_local_rows_ghost - 1; ++i)
         for (size_t j = 1; j < n - 1; ++j)
           u_local(i, j) =
