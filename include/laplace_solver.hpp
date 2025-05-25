@@ -13,13 +13,12 @@ namespace laplace
   template <std::floating_point T>
   class LaplaceSolver
   {
-  private:
+  public:
     /// Type used to define mesh points.
     using point_type = type_traits::point_type<T, 2>;
     /// Signature of functions used to manipulate mesh points.
     using function_type = type_traits::function_type<T, 2>;
 
-  public:
     /// Constructor
     LaplaceSolver(const T             &left,
                   const T             &right,
@@ -27,22 +26,23 @@ namespace laplace
                   const T             &g,
                   const function_type &f_fun,
                   const size_t        &max_iter_,
-                  const MPI_Comm      &mpi_comm)
+                  const MPI_Comm      &mpi_comm_)
       : n(n_)
       , h((right - left) / (n - 1))
       , max_iter(max_iter_)
       , u(n, n, g, mpi_comm)
       , h_squared_f(n, n, 0, mpi_comm)
       , points(n, n, {0, 0}, mpi_comm)
+      , mpi_comm(mpi_comm_)
     {
-      /// initialize MPI variables
+      // initialize MPI variables
       MPI_Comm_size(mpi_comm, &mpi_size);
       MPI_Comm_rank(mpi_comm, &mpi_rank);
 
       // initialize data on master rank
       if (mpi_rank == 0)
         {
-#pragma omp parallel for shared(p, f)
+#pragma omp parallel for shared(points, h_squared_f)
           for (size_t i = 0; i < n; ++i)
             for (size_t j = 0; j < n; ++j)
               {
@@ -97,7 +97,7 @@ namespace laplace
     solve_parallel()
     {
       // scatter global matrix among all the ranks
-      MPI::LocalMatrix<T> u_local;
+      MPI::LocalMatrix<T> u_local(mpi_comm);
       u.scatter(u_local);
       MPI::LocalMatrix<T> u_old = u_local;
       const auto &[n_local, _]  = u_local.size();
@@ -134,6 +134,8 @@ namespace laplace
     /// Points matrix.
     MPI::GlobalMatrix<point_type> points;
 
+    /// MPI communicator.
+    const MPI_Comm mpi_comm;
     /// Number of total processes.
     int mpi_size;
     /// Rank number of the current process.

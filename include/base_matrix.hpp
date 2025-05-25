@@ -28,7 +28,7 @@ namespace laplace::MPI
       , n_cols(0)
       , mpi_comm(mpi_comm_)
     {
-      /// initialize MPI variables
+      // initialize MPI variables
       MPI_Comm_size(mpi_comm, &mpi_size);
       MPI_Comm_rank(mpi_comm, &mpi_rank);
     }
@@ -97,7 +97,7 @@ namespace laplace::MPI
     std::vector<T> values;
 
     /// MPI communicator.
-    const MPI_Comm mpi_comm;
+    MPI_Comm mpi_comm;
     /// Number of total processes.
     int mpi_size;
     /// Rank number of the current process.

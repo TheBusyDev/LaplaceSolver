@@ -70,7 +70,7 @@ namespace laplace::MPI
 
     /// Resize the local matrices and scatter entries among ranks.
     void
-    scatter(LocalMatrix<T> &m_local)
+    scatter(LocalMatrix<T> &m_local) const
     {
       // resize local matrix
       m_local.resize(n_local_ghost_rows, this->n_cols);
@@ -80,7 +80,7 @@ namespace laplace::MPI
                    /*sendcounts=*/counts.data(),
                    /*displs=*/displs.data(),
                    /*sendtype=*/this->mpi_data_type,
-                   /*recvbuf=*/m_local.data() + this->n_cols,
+                   /*recvbuf=*/m_local.values.data() + this->n_cols,
                    /*recvcount=*/n_local_rows * this->n_cols,
                    /*recvtype=*/this->mpi_data_type,
                    /*root=*/0,
@@ -119,7 +119,7 @@ namespace laplace::MPI
   protected:
     /// Set up boundary entries for first and last ranks.
     void
-    setup_boundary_entries(LocalMatrix<T> &m_local)
+    setup_boundary_entries(LocalMatrix<T> &m_local) const
     {
       if (this->mpi_rank == 0)
         {
