@@ -1,11 +1,12 @@
-#ifndef LAPLACE_GLOBAL_MATRIX_HPP
-#define LAPLACE_GLOBAL_MATRIX_HPP
+#ifndef LAPLACE_MPI_GLOBAL_MATRIX_HPP
+#define LAPLACE_MPI_GLOBAL_MATRIX_HPP
 
 #include <algorithm>
 #include <mpi.h>
 #include <numeric>
 
 #include "base_matrix.hpp"
+#include "local_matrix.hpp"
 
 namespace laplace::MPI
 {
@@ -51,7 +52,60 @@ namespace laplace::MPI
         }
     }
 
+    /// Resize the local matrices and scatter data among ranks.
+    void
+    scatter(LocalMatrix<T> &m_local)
+    {
+      // resize local matrix
+      m_local.resize(n_local_rows, this->n_cols);
+
+      // scatter data among ranks
+      MPI_Scatterv(/*sendbuf=*/this->values.data() + this->n_cols,
+                   /*sendcounts=*/counts.data(),
+                   /*displs=*/displs.data(),
+                   /*sendtype=*/this->mpi_data_type,
+                   /*recvbuf=*/m_local.data() + this->n_cols,
+                   /*recvcount=*/n_local_rows * this->n_cols,
+                   /*recvtype=*/this->mpi_data_type,
+                   /*root=*/0,
+                   /*comm=*/this->mpi_comm);
+
+      setup_boundary_entries(m_local);
+      m_local.exchange_ghost_entries();
+    }
+
   protected:
+    /// Set up boundary entries for first and last ranks.
+    void
+    setup_boundary_entries(LocalMatrix<T> &m_local)
+    {
+      if (this->mpi_rank == 0)
+        {
+          std::copy(this->values.begin(),
+                    this->values.begin() + this->n_cols,
+                    m_local.values.begin());
+
+          MPI_Send(/*buf=*/this->values.data() +
+                     ((this->n_rows - 1) * this->n_cols),
+                   /*count=*/this->n_cols,
+                   /*datatype=*/this->mpi_data_type,
+                   /*dest=*/this->mpi_size - 1,
+                   /*tag=*/0,
+                   /*comm=*/this->mpi_comm);
+        }
+      else if (this->mpi_rank == this->mpi_size - 1)
+        {
+          MPI_Recv(/*buf=*/m_local.values.data() +
+                     ((n_local_rows - 1) * this->n_cols),
+                   /*count=*/this->n_cols,
+                   /*datatype=*/this->mpi_data_type,
+                   /*source=*/0,
+                   /*tag=*/0,
+                   /*comm=*/this->mpi_comm,
+                   /*status=*/MPI_STATUS_IGNORE);
+        }
+    }
+
     /// The number of locally owned rows.
     size_t n_local_rows;
 
