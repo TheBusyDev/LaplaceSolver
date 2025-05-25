@@ -76,8 +76,8 @@ namespace laplace::MPI
     }
 
   private:
-    /// Define GlobalMatrix as a friend class, needed to scatter and gather data
-    /// among ranks.
+    /// Define GlobalMatrix as a friend class, needed to scatter and gather
+    /// data among ranks.
     friend class GlobalMatrix<T>;
   };
 } // namespace laplace::MPI
