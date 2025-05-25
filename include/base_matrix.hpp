@@ -1,9 +1,11 @@
-#ifndef LAPLACE_BASE_MATRIX_HPP
-#define LAPLACE_BASE_MATRIX_HPP
+#ifndef LAPLACE_MPI_BASE_MATRIX_HPP
+#define LAPLACE_MPI_BASE_MATRIX_HPP
 
 #include <cassert>
 #include <mpi.h>
 #include <vector>
+
+#include "type_traits.hpp"
 
 namespace laplace::MPI
 {
@@ -32,6 +34,15 @@ namespace laplace::MPI
 
     /// Virtual destructor.
     virtual ~BaseMatrix() = default;
+
+    /// Resize the matrix, filling the entries with zeros.
+    void
+    resize(const size_t &n_rows_, const size_t &n_cols_)
+    {
+      values.resize(n_rows_ * n_cols_, T{0});
+      n_rows = n_rows_;
+      n_cols = n_cols_;
+    }
 
     /// Return the entry at position {i, j} (non-const version).
     T &
@@ -63,6 +74,9 @@ namespace laplace::MPI
     int mpi_size;
     /// Rank number of the current process.
     int mpi_rank;
+    /// MPI data type, selected from type traits.
+    static inline const MPI_Datatype mpi_data_type =
+      type_traits::mpi_data_type_t<T>;
   };
 } // namespace laplace::MPI
 
