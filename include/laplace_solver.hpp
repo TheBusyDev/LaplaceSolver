@@ -7,6 +7,7 @@
 #include "global_matrix.hpp"
 #include "local_matrix.hpp"
 #include "type_traits.hpp"
+#include "utils.hpp"
 
 namespace laplace
 {
@@ -73,7 +74,8 @@ namespace laplace
     T
     jacobi_update(const size_t             &i,
                   const size_t             &j,
-                  const MPI::BaseMatrix<T> &u_old) const
+                  const MPI::BaseMatrix<T> &u_old,
+                  const MPI::BaseMatrix<T> &h_squared_f) const
     {
       return 0.25 * (u_old(i - 1, j) + u_old(i + 1, j) + u_old(i, j - 1) +
                      u_old(i, j + 1) + h_squared_f(i, j));
@@ -82,6 +84,8 @@ namespace laplace
     void
     solve_sequential()
     {
+      utils::print(mpi_rank, "Solving Laplace problem in sequential mode...");
+
       MPI::GlobalMatrix<T> u_old = u;
 
       for (size_t k = 0; k < max_iter; ++k)
@@ -90,16 +94,30 @@ namespace laplace
 
           for (size_t i = 1; i < n - 1; ++i)
             for (size_t j = 1; j < n - 1; ++j)
-              u(i, j) = jacobi_update(i, j, u_old);
+              u(i, j) = jacobi_update(i, j, u_old, h_squared_f);
+
+          utils::print(mpi_rank, "Iteration " + std::to_string(k) + "...");
         }
     }
 
     void
     solve_parallel()
     {
+      utils::print(mpi_rank,
+                   "Solving Laplace problem in parallel mode...\n"
+                   "Scattering data among the ranks...");
+
       // scatter global matrix among all the ranks
       MPI::LocalMatrix<T> u_local(mpi_comm);
+      MPI::LocalMatrix<T> h_squared_f_local(mpi_comm);
       u.scatter(u_local);
+      h_squared_f.scatter(h_squared_f_local);
+
+      utils::print(mpi_rank,
+                   "Data scattered sucessfully!\n"
+                   "Starting Jacobi iterations...");
+
+      // define old solution matrix
       MPI::LocalMatrix<T> u_old    = u_local;
       const auto &[n_rows, n_cols] = u_local.size();
 
@@ -111,13 +129,17 @@ namespace laplace
 #pragma omp parallel for shared(u_local)
           for (size_t i = 1; i < n_rows - 1; ++i)
             for (size_t j = 1; j < n_cols - 1; ++j)
-              u_local(i, j) = jacobi_update(i, j, u_old);
+              u_local(i, j) = jacobi_update(i, j, u_old, h_squared_f_local);
 
           u_local.exchange_ghost_entries();
+
+          utils::print(mpi_rank, "Iteration " + std::to_string(k) + "...");
         }
 
       // gather data from all the ranks
+      utils::print(mpi_rank, "Gathering data from all the ranks...");
       u.gather(u_local);
+      utils::print(mpi_rank, "Data gathered successfully!");
     }
 
     /// Number of nodes per each side of the domain.
