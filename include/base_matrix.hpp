@@ -1,14 +1,13 @@
-#ifndef LAPLACE_MATRIX_HPP
-#define LAPLACE_MATRIX_HPP
+#ifndef LAPLACE_BASE_MATRIX_HPP
+#define LAPLACE_BASE_MATRIX_HPP
 
-#include <algorithm>
 #include <cassert>
 #include <vector>
 
 namespace laplace
 {
   /**
-   * @brief Matrix class.
+   * @brief Base matrix class.
    *
    * @tparam T The data type to be stored inside the matrix.
    *
@@ -16,29 +15,28 @@ namespace laplace
    * (with row-major ordering) through the @c operator() .
    */
   template <typename T>
-  class Matrix
+  class BaseMatrix
   {
   public:
     /// Constructor.
-    Matrix()
+    BaseMatrix()
       : n_rows(0)
       , n_cols(0)
     {}
 
-    /// Resize matrix, filling the entries with zeros.
+    /// Virtual destructor.
+    virtual ~BaseMatrix() = default;
+
+    /// Resize matrix, filling the entries with the specified value.
+    /// By default, fill the matrix with zeros.
     void
-    resize(const size_t &n_rows_, const size_t &n_cols_)
+    resize(const size_t &n_rows_,
+           const size_t &n_cols_,
+           const T      &fill_in_value = T{0})
     {
-      values.resize(n_rows_ * n_cols_, T{0});
+      values.resize(n_rows_ * n_cols_, fill_in_value);
       n_rows = n_rows_;
       n_cols = n_cols_;
-    }
-
-    /// Fill matrix entries with a given value.
-    void
-    fill(const T &value)
-    {
-      std::fill(values.begin(), values.end(), value);
     }
 
     /// Return the entry at position {i, j} (non-const version).
@@ -57,28 +55,7 @@ namespace laplace
       return values[i * n_cols + j];
     }
 
-    /// Return begin iterator.
-    std::vector<T>::iterator
-    begin()
-    {
-      return values.begin();
-    }
-
-    /// Return end iterator.
-    std::vector<T>::iterator
-    end()
-    {
-      return values.end();
-    }
-
-    /// Return raw data.
-    T *
-    data()
-    {
-      return values.data();
-    }
-
-  private:
+  protected:
     /// The number of rows.
     size_t n_rows;
     /// The number of columns.
