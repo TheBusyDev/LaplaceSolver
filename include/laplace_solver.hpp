@@ -75,18 +75,11 @@ namespace laplace
     T
     compute_l2_error(const function_type &u_ex)
     {
-      T diff = 0; // difference
-      T acc  = 0; // accumulator
+      auto u_ex_fun = [&](const size_t &i, const size_t &j) {
+        return u_ex(points(i, j));
+      };
 
-#pragma omp parallel for private(diff) reduction(+ : acc)
-      for (size_t i = 0; i < n; ++i)
-        for (size_t j = 0; j < n; ++j)
-          {
-            diff = u_ex(points(i, j)) - u(i, j);
-            acc += diff * diff;
-          }
-
-      return sqrt(h * acc);
+      return u.compute_l2_error(h, u_ex_fun);
     }
 
   private:

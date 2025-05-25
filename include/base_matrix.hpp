@@ -3,6 +3,7 @@
 
 #include <cassert>
 #include <mpi.h>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -65,6 +66,34 @@ namespace laplace::MPI
     {
       assert("Out-of-range indices!" && i < n_rows && j < n_cols);
       return values[i * n_cols + j];
+    }
+
+    /**
+     * @brief Return L2 error norm w.r.t. other.
+     *
+     * @param h     The mesh spacing.
+     * @param other The other function/matrix to be compared with.
+     *
+     * @note Trigger an @c assert if other entries are out-of-range when
+     * calling the @c operator() .
+     */
+    template <typename other_type>
+      requires std::invocable<other_type, const size_t &, const size_t &>
+    T
+    compute_l2_error(const T &h, const other_type &other)
+    {
+      T diff = 0; // difference
+      T acc  = 0; // accumulator
+
+#pragma omp parallel for private(diff) reduction(+ : acc)
+      for (size_t i = 0; i < n_rows; ++i)
+        for (size_t j = 0; j < n_cols; ++j)
+          {
+            diff = other(i, j) - (*this)(i, j);
+            acc += diff * diff;
+          }
+
+      return sqrt(h * acc);
     }
 
   protected:
