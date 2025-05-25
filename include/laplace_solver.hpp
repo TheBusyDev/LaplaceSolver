@@ -52,6 +52,22 @@ namespace laplace
         }
     }
 
+    const MPI::GlobalMatrix<T> &
+    get_solution() const
+    {
+      return u;
+    }
+
+    void
+    solve()
+    {
+      if (mpi_size == 1)
+        solve_sequential();
+      else
+        { // TODO.
+        }
+    }
+
   private:
     T
     jacobi_update(const size_t             &i,
