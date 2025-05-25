@@ -77,7 +77,7 @@ namespace laplace::MPI
       m_local.exchange_ghost_entries();
     }
 
-    /// Gather entries from all the ranks.
+    /// Gather entries from all the ranks and free up memory in each rank.
     void
     gather(LocalMatrix<T> &m_local)
     {
@@ -96,6 +96,11 @@ namespace laplace::MPI
                   /*recvtype=*/this->mpi_data_type,
                   /*root=*/0,
                   /*comm=*/this->mpi_comm);
+
+      // free up memory
+      m_local.clear();
+      assert("Capacity of local matrices must be null after cleanup!" &&
+             m_local.values.capacity() == 0);
     }
 
   protected:
