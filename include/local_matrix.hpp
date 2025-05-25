@@ -41,7 +41,7 @@ namespace laplace::MPI
       // exchange ghost cells with previous rank
       if (this->mpi_rank != 0)
         {
-          MPI_Sendrecv(/*sendbuf=*/this->values.data() + this->n_rows,
+          MPI_Sendrecv(/*sendbuf=*/this->values.data() + this->n_cols,
                        /*sendcount=*/this->n_cols,
                        /*sendtype=*/this->mpi_data_type,
                        /*dest=*/this->mpi_rank - 1,
