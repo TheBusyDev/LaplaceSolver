@@ -11,11 +11,26 @@
 
 namespace laplace::MPI
 {
+  /**
+   * @brief Global matrix class.
+   *
+   * This class generates a dense matrix in the master rank, which can be later
+   * scattered among all the ranks using the GlobalMatrix::scatter method.
+   * Finally, the local matrices from all the ranks can be gathered in this
+   * global matrix by invoking the GlobalMatrix::gather method.
+   */
   template <typename T>
   class GlobalMatrix : public BaseMatrix<T>
   {
   public:
-    /// Constructor.
+    /**
+     * @brief Constructor.
+     *
+     * @param n_rows_       The number of rows.
+     * @param n_cols_       The number of columns.
+     * @param fill_in_value The fill-in value.
+     * @param mpi_comm_     MPI communicator.
+     */
     GlobalMatrix(const size_t   &n_rows_,
                  const size_t   &n_cols_,
                  const T        &fill_in_value,
