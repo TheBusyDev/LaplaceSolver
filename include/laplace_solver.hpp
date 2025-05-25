@@ -1,6 +1,7 @@
 #ifndef LAPLACE_LAPLACE_SOLVER_HPP
 #define LAPLACE_LAPLACE_SOLVER_HPP
 
+#include <cmath>
 #include <mpi.h>
 #include <omp.h>
 
@@ -70,6 +71,24 @@ namespace laplace
         solve_parallel();
     }
 
+    /// Compute L2 error norm w.r.t. exact solution.
+    T
+    compute_l2_error(const function_type &u_ex)
+    {
+      T diff = 0; // difference
+      T acc  = 0; // accumulator
+
+#pragma omp parallel for private(diff) reduction(+ : acc)
+      for (size_t i = 0; i < n; ++i)
+        for (size_t j = 0; j < n; ++j)
+          {
+            diff = u_ex(points(i, j)) - u(i, j);
+            acc += diff * diff;
+          }
+
+      return sqrt(h * acc);
+    }
+
   private:
     T
     jacobi_update(const size_t             &i,
@@ -85,6 +104,8 @@ namespace laplace
     solve_sequential()
     {
       utils::print(mpi_rank, "Solving Laplace problem in sequential mode...");
+      int old_num_threads = omp_get_num_threads();
+      omp_set_num_threads(1); // run sequentially (on 1 thread only)
 
       MPI::GlobalMatrix<T> u_old = u;
 
@@ -98,6 +119,9 @@ namespace laplace
 
           utils::print(mpi_rank, "Iteration " + std::to_string(k) + "...");
         }
+
+      // restore old number of threads
+      omp_set_num_threads(old_num_threads);
     }
 
     void
