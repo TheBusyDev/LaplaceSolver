@@ -141,6 +141,8 @@ namespace laplace
                 const point_type &p = points(i, j);
                 ofs << p[0] << ", " << p[1] << ", " << u(i, j) << "\n";
               }
+
+          ofs.close();
         }
     }
 
@@ -310,24 +312,24 @@ namespace laplace
     }
 
     void
-    print_local_allocation(const size_t &n_local_nodes) const
+    print_local_allocation(const size_t &n_local_points) const
     {
-      std::vector<size_t> n_nodes_per_rank;
+      std::vector<size_t> n_points_per_rank;
       std::vector<int>    counts;
       std::vector<int>    displs;
 
       if (mpi_rank == 0)
         {
-          n_nodes_per_rank.resize(mpi_size);
+          n_points_per_rank.resize(mpi_size);
           counts.resize(mpi_size, 1);
           displs.resize(mpi_size);
           std::iota(displs.begin(), displs.end(), 0);
         }
 
-      MPI_Gatherv(/*sendbuf=*/&n_local_nodes,
+      MPI_Gatherv(/*sendbuf=*/&n_local_points,
                   /*sendcount=*/1,
                   /*sendtype=*/type_traits::mpi_size_t,
-                  /*recvbuf=*/n_nodes_per_rank.data(),
+                  /*recvbuf=*/n_points_per_rank.data(),
                   /*recvcounts=*/counts.data(),
                   /*displs=*/displs.data(),
                   /*recvtype=*/type_traits::mpi_size_t,
@@ -336,17 +338,17 @@ namespace laplace
 
       if (mpi_rank == 0)
         {
-          std::cout << "Nodes allocated per rank (including ghost entries):\n";
+          std::cout << "Points allocated per rank (including ghost entries):\n";
 
           for (int r = 0; r < mpi_size; ++r)
-            std::cout << n_nodes_per_rank[r] << " nodes in rank " << r << "/"
+            std::cout << n_points_per_rank[r] << " points in rank " << r << "/"
                       << mpi_size << "\n";
         }
     }
 
     /// Square mesh vertices.
     const T left, right;
-    /// Number of nodes per each side of the domain.
+    /// Number of points per each side of the domain.
     const size_t n;
     /// Mesh spacing.
     const T h;
