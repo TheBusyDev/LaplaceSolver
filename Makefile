@@ -1,10 +1,10 @@
 CXX       = mpic++
 CXXFLAGS ?= -std=c++20
-CPPFLAGS ?= -fopenmp -Wall -pedantic -I./include
+CPPFLAGS ?= -fopenmp -Wall -I./include -I$(mkVtkInc)
 
 EXEC     = main
 LDFLAGS  = -fopenmp
-LDLIBS   =
+LDLIBS   = -L$(mkVtkLib) -lvtkCommonCore-9.0 -lvtkCommonDataModel-9.0 -lvtkIOCore-9.0 -lvtkIOLegacy-9.0
 
 SRC      = $(wildcard src/*.cpp)
 HEADERS  = $(wildcard include/*.hpp)

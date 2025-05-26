@@ -7,6 +7,10 @@
 #include <mpi.h>
 #include <omp.h>
 #include <string>
+#include <vtkNew.h>
+#include <vtkPointData.h>
+#include <vtkStructuredPoints.h>
+#include <vtkStructuredPointsWriter.h>
 
 #include "global_matrix.hpp"
 #include "local_matrix.hpp"
@@ -25,16 +29,18 @@ namespace laplace
     using function_type = type_traits::function_type<T, 2>;
 
     /// Constructor
-    LaplaceSolver(const T             &left,
-                  const T             &right,
+    LaplaceSolver(const T             &left_,
+                  const T             &right_,
                   const size_t        &n_,
                   const T             &g,
                   const function_type &f_fun,
                   const size_t        &max_iter_,
                   const T             &tol_,
                   const MPI_Comm      &mpi_comm_)
-      : n(n_)
-      , h((right - left) / (n_ - 1))
+      : left(left_)
+      , right(right_)
+      , n(n_)
+      , h((right_ - left_) / (n_ - 1))
       , max_iter(max_iter_)
       , tol(tol_)
       , u(n_, n_, g, mpi_comm_)
@@ -115,6 +121,48 @@ namespace laplace
         }
     }
 
+    /// Write mesh and solution to vtk file.
+    void
+    write_vtk(std::string filename) const
+    {
+      if (mpi_rank == 0)
+        {
+          if (!filename.ends_with(".vtk"))
+            filename += ".vtk";
+
+          std::cout << "Writing solution to " << filename << "...\n";
+
+          // create structured points dataset
+          vtkNew<vtkStructuredPoints> grid;
+          grid->SetDimensions(n, n, 1);
+          grid->SetOrigin(left, left, left);
+          grid->SetSpacing(h, h, 0);
+
+          // insert solution to grid
+          vtkNew<type_traits::vtk_array_t<T>> scalars;
+          scalars->SetName("solution");
+          scalars->SetNumberOfComponents(1);
+          scalars->SetNumberOfTuples(n * n);
+
+          for (size_t i = 0; i < n; ++i)
+            for (size_t j = 0; j < n; ++j)
+              {
+                // vtk files are arranged in column-major fashion
+                const vtkIdType idx = j * n + i;
+                scalars->InsertValue(idx, u(i, j));
+              }
+
+          grid->GetPointData()->SetScalars(scalars);
+
+          // write grid to file
+          vtkNew<vtkStructuredPointsWriter> writer;
+          writer->SetFileName(filename.c_str());
+          writer->SetInputData(grid);
+          writer->SetFileTypeToBinary();
+          writer->Write();
+        }
+    }
+
   private:
     T
     jacobi_update(const size_t             &i,
@@ -131,7 +179,7 @@ namespace laplace
     {
       std::cout << "\nSolving Laplace problem in sequential mode...\n\n";
 
-      int old_num_threads = omp_get_num_threads();
+      const int old_num_threads = omp_get_num_threads();
       omp_set_num_threads(1); // run sequentially (on 1 thread only)
 
       T      l2_error = tol + 1;
@@ -148,8 +196,10 @@ namespace laplace
               u(i, j) = jacobi_update(i, j, u_old, h_squared_f);
 
           l2_error = u.compute_l2_error(h, u_old);
+#ifndef NDEBUG
           std::cout << "Iteration " << k
                     << ", convergence criterion: " << l2_error << "\n";
+#endif
           ++k;
         }
 
@@ -196,9 +246,9 @@ namespace laplace
               u_local(i, j) = jacobi_update(i, j, u_old, h_squared_f_local);
 
           u_local.exchange_ghost_entries();
-          const T l2_error = u_local.compute_l2_error(h, u_old);
+          const T l2_error_local = u_local.compute_l2_error(h, u_old);
 
-          const bool has_converged_locally = l2_error < tol;
+          const bool has_converged_locally = l2_error_local < tol;
           MPI_Allreduce(/*sendbuf=*/&has_converged_locally,
                         /*recvbuf=*/&has_converged,
                         /*count=*/1,
@@ -206,9 +256,11 @@ namespace laplace
                         /*op=*/MPI_LAND,
                         /*comm=*/mpi_comm);
 
+#ifndef NDEBUG
           if (mpi_rank == 0)
             std::cout << "Iteration " << k
-                      << ", convergence criterion: " << l2_error << "\n";
+                      << ", convergence criterion: " << l2_error_local << "\n";
+#endif
           ++k;
         }
 
@@ -222,6 +274,8 @@ namespace laplace
         std::cout << "Data gathered successfully!\n";
     }
 
+    /// Square mesh vertices.
+    const T left, right;
     /// Number of nodes per each side of the domain.
     const size_t n;
     /// Mesh spacing.

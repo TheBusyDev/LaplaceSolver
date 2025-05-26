@@ -44,6 +44,7 @@ main(int argc, char **argv)
   std::cout << "\nL2 error norm w.r.t. exact solution: " << l2_error << "\n\n";
 
   ls.write_csv("data/solution.csv");
+  ls.write_vtk("data/solution.vtk");
 
   // finalize MPI
   MPI_Finalize();
