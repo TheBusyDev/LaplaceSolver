@@ -1,7 +1,8 @@
 #include <cmath>
 #include <iostream>
-#include <mpi.h>
 #include <numbers>
+
+#include <mpi.h>
 
 #include "laplace_solver.hpp"
 

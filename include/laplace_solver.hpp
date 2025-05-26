@@ -4,9 +4,13 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <numeric>
+#include <string>
+#include <vector>
+
 #include <mpi.h>
 #include <omp.h>
-#include <string>
+
 #include <vtkNew.h>
 #include <vtkPointData.h>
 #include <vtkStructuredPoints.h>
@@ -239,17 +243,21 @@ namespace laplace
       MPI::LocalMatrix<T> h_squared_f_local(mpi_comm);
       u.scatter(u_local);
       h_squared_f.scatter(h_squared_f_local);
+      const auto &[n_rows, n_cols] = u_local.size();
 
       if (mpi_rank == 0)
-        std::cout << "Data scattered sucessfully!\n"
-                  << "Starting Jacobi iterations...\n";
+        std::cout << "Data scattered sucessfully!\n";
+
+      print_local_allocation(n_rows * n_cols);
 
       // perform jacobi iterations
       bool   has_converged = false;
       size_t k             = 0;
 
-      MPI::LocalMatrix<T> u_old    = u_local;
-      const auto &[n_rows, n_cols] = u_local.size();
+      MPI::LocalMatrix<T> u_old = u_local;
+
+      if (mpi_rank == 0)
+        std::cout << "Starting Jacobi iterations...\n";
 
       while (k < max_iter && !has_converged)
         {
@@ -276,7 +284,7 @@ namespace laplace
           MPI_Reduce(/*sendbuf=*/&l2_error_local,
                      /*recvbuf=*/&l2_error_acc,
                      /*count=*/1,
-                     /*datatype=*/type_traits::mpi_data_type_t<T>,
+                     /*datatype=*/type_traits::mpi_float_type_t<T>,
                      /*op=*/MPI_SUM,
                      /*root=*/0,
                      /*comm=*/mpi_comm);
@@ -299,6 +307,41 @@ namespace laplace
         std::cout << "Data gathered successfully!\n";
 
       return k;
+    }
+
+    void
+    print_local_allocation(const size_t &n_local_nodes) const
+    {
+      std::vector<size_t> n_nodes_per_rank;
+      std::vector<int>    counts;
+      std::vector<int>    displs;
+
+      if (mpi_rank == 0)
+        {
+          n_nodes_per_rank.resize(mpi_size);
+          counts.resize(mpi_size, 1);
+          displs.resize(mpi_size);
+          std::iota(displs.begin(), displs.end(), 0);
+        }
+
+      MPI_Gatherv(/*sendbuf=*/&n_local_nodes,
+                  /*sendcount=*/1,
+                  /*sendtype=*/type_traits::mpi_size_t,
+                  /*recvbuf=*/n_nodes_per_rank.data(),
+                  /*recvcounts=*/counts.data(),
+                  /*displs=*/displs.data(),
+                  /*recvtype=*/type_traits::mpi_size_t,
+                  /*root=*/0,
+                  /*comm=*/mpi_comm);
+
+      if (mpi_rank == 0)
+        {
+          std::cout << "Nodes allocated per rank (including ghost entries):\n";
+
+          for (int r = 0; r < mpi_size; ++r)
+            std::cout << n_nodes_per_rank[r] << " nodes in rank " << r << "/"
+                      << mpi_size << "\n";
+        }
     }
 
     /// Square mesh vertices.

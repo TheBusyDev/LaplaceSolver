@@ -3,8 +3,9 @@
 
 #include <algorithm>
 #include <cassert>
-#include <mpi.h>
 #include <numeric>
+
+#include <mpi.h>
 
 #include "base_matrix.hpp"
 #include "local_matrix.hpp"
@@ -56,7 +57,7 @@ namespace laplace::MPI
           this->resize(n_rows_, n_cols_, fill_in_value);
 
           // fill counts and displacements to scatter data later
-          counts.resize(this->mpi_size, 0);
+          counts.resize(this->mpi_size);
           std::fill(counts.begin(),
                     counts.begin() + remainder,
                     (quotient + 1) * n_cols_);
@@ -64,7 +65,7 @@ namespace laplace::MPI
                     counts.end(),
                     quotient * n_cols_);
 
-          displs.resize(this->mpi_size, 0);
+          displs.resize(this->mpi_size);
           std::partial_sum(counts.begin(),
                            counts.end() - 1,
                            displs.begin() + 1);
@@ -82,10 +83,10 @@ namespace laplace::MPI
       MPI_Scatterv(/*sendbuf=*/this->values.data() + this->n_cols,
                    /*sendcounts=*/counts.data(),
                    /*displs=*/displs.data(),
-                   /*sendtype=*/this->mpi_data_type,
+                   /*sendtype=*/this->mpi_float_type,
                    /*recvbuf=*/m_local.values.data() + this->n_cols,
                    /*recvcount=*/n_local_rows * this->n_cols,
-                   /*recvtype=*/this->mpi_data_type,
+                   /*recvtype=*/this->mpi_float_type,
                    /*root=*/0,
                    /*comm=*/this->mpi_comm);
 
@@ -98,18 +99,18 @@ namespace laplace::MPI
     gather(LocalMatrix<T> &m_local)
     {
       assert("Local and global matrix must store the same data type!" &&
-             m_local.mpi_data_type == this->mpi_data_type);
+             m_local.mpi_float_type == this->mpi_float_type);
       assert("Local and global matrices must have compatible size!" &&
              m_local.n_rows == n_local_ghost_rows &&
              m_local.n_cols == this->n_cols);
 
       MPI_Gatherv(/*sendbuf=*/m_local.values.data() + this->n_cols,
                   /*sendcount=*/n_local_rows * this->n_cols,
-                  /*sendtype=*/this->mpi_data_type,
+                  /*sendtype=*/this->mpi_float_type,
                   /*recvbuf=*/this->values.data() + this->n_cols,
                   /*recvcounts=*/counts.data(),
                   /*displs=*/displs.data(),
-                  /*recvtype=*/this->mpi_data_type,
+                  /*recvtype=*/this->mpi_float_type,
                   /*root=*/0,
                   /*comm=*/this->mpi_comm);
 
@@ -133,7 +134,7 @@ namespace laplace::MPI
           MPI_Send(/*buf=*/this->values.data() +
                      ((this->n_rows - 1) * this->n_cols),
                    /*count=*/this->n_cols,
-                   /*datatype=*/this->mpi_data_type,
+                   /*datatype=*/this->mpi_float_type,
                    /*dest=*/this->mpi_size - 1,
                    /*tag=*/0,
                    /*comm=*/this->mpi_comm);
@@ -143,7 +144,7 @@ namespace laplace::MPI
           MPI_Recv(/*buf=*/m_local.values.data() +
                      ((n_local_rows - 1) * this->n_cols),
                    /*count=*/this->n_cols,
-                   /*datatype=*/this->mpi_data_type,
+                   /*datatype=*/this->mpi_float_type,
                    /*source=*/0,
                    /*tag=*/0,
                    /*comm=*/this->mpi_comm,
