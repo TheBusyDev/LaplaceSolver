@@ -196,7 +196,7 @@ namespace laplace
     size_t
     solve_sequential()
     {
-      std::cout << "\nSolving Laplace problem in sequential mode...\n\n";
+      std::cout << "\nSolving Laplace problem in sequential mode...\n";
 
       const int old_num_threads = omp_get_num_threads();
       omp_set_num_threads(1); // run sequentially (on 1 thread only)
@@ -216,8 +216,8 @@ namespace laplace
 
           l2_error = u.compute_l2_error(h, u_old);
 #ifndef NDEBUG
-          std::cout << "Iteration " << k
-                    << ", convergence criterion: " << l2_error << "\n";
+          std::cout << "Iteration " << k << ", L2 error norm: " << l2_error
+                    << "\n";
 #endif
           ++k;
         }
@@ -231,7 +231,7 @@ namespace laplace
     solve_parallel()
     {
       if (mpi_rank == 0)
-        std::cout << "Solving Laplace problem in parallel mode...\n"
+        std::cout << "\nSolving Laplace problem in parallel mode...\n"
                   << "Scattering data among the ranks...\n";
 
       // scatter global matrix among all the ranks
@@ -272,9 +272,19 @@ namespace laplace
                         /*comm=*/mpi_comm);
 
 #ifndef NDEBUG
+          T l2_error_acc; // accumulator
+          MPI_Reduce(/*sendbuf=*/&l2_error_local,
+                     /*recvbuf=*/&l2_error_acc,
+                     /*count=*/1,
+                     /*datatype=*/type_traits::mpi_data_type_t<T>,
+                     /*op=*/MPI_SUM,
+                     /*root=*/0,
+                     /*comm=*/mpi_comm);
+
           if (mpi_rank == 0)
             std::cout << "Iteration " << k
-                      << ", convergence criterion: " << l2_error_local << "\n";
+                      << ", L2 error norm (average over ranks): "
+                      << l2_error_acc / mpi_size << "\n";
 #endif
           ++k;
         }
