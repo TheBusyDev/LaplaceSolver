@@ -2,9 +2,11 @@
 #define LAPLACE_LAPLACE_SOLVER_HPP
 
 #include <cmath>
+#include <fstream>
 #include <iostream>
 #include <mpi.h>
 #include <omp.h>
+#include <string>
 
 #include "global_matrix.hpp"
 #include "local_matrix.hpp"
@@ -75,13 +77,42 @@ namespace laplace
 
     /// Compute L2 error norm w.r.t. exact solution.
     T
-    compute_l2_error(const function_type &u_ex)
+    compute_l2_error(const function_type &u_ex) const
     {
       auto u_ex_fun = [&](const size_t &i, const size_t &j) {
         return u_ex(points(i, j));
       };
 
       return u.compute_l2_error(h, u_ex_fun);
+    }
+
+    /// Write mesh and solution to csv file.
+    void
+    write_csv(std::string filename) const
+    {
+      if (mpi_rank == 0)
+        {
+          if (!filename.ends_with(".csv"))
+            filename += ".csv";
+
+          std::cout << "Writing solution to " << filename << "...\n";
+          std::ofstream ofs(filename);
+
+          if (!ofs)
+            {
+              std::cerr << "ERROR: cannot open " << filename << "!\n";
+              return;
+            }
+
+          ofs << "\"point_x\", \"point_y\", \"solution\"\n";
+
+          for (size_t i = 0; i < n; ++i)
+            for (size_t j = 0; j < n; ++j)
+              {
+                const point_type &p = points(i, j);
+                ofs << p[0] << ", " << p[1] << ", " << u(i, j) << "\n";
+              }
+        }
     }
 
   private:

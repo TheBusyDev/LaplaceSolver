@@ -3,7 +3,6 @@
 
 #include <cassert>
 #include <mpi.h>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -80,7 +79,7 @@ namespace laplace::MPI
     template <typename other_type>
       requires std::invocable<other_type, const size_t &, const size_t &>
     T
-    compute_l2_error(const T &h, const other_type &other)
+    compute_l2_error(const T &h, const other_type &other) const
     {
       T diff = 0; // difference
       T acc  = 0; // accumulator

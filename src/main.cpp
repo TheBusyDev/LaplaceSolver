@@ -1,4 +1,5 @@
 #include <cmath>
+#include <iostream>
 #include <mpi.h>
 #include <numbers>
 
@@ -38,6 +39,11 @@ main(int argc, char **argv)
 
   LaplaceSolver ls(left, right, n, g, f_ex, max_iter, tol, mpi_comm);
   ls.solve();
+
+  const T l2_error = ls.compute_l2_error(u_ex);
+  std::cout << "\nL2 error norm w.r.t. exact solution: " << l2_error << "\n\n";
+
+  ls.write_csv("data/solution.csv");
 
   // finalize MPI
   MPI_Finalize();
