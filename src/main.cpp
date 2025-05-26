@@ -51,8 +51,9 @@ main(int argc, char **argv)
                 << "\n\n";
     }
 
-  ls.write_csv("data/solution.csv");
-  ls.write_vtk("data/solution.vtk");
+  // save results
+  ls.write_csv("solution.csv");
+  ls.write_vtk("solution.vtk");
 
   // finalize MPI
   MPI_Finalize();
