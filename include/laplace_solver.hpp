@@ -75,10 +75,21 @@ namespace laplace
     void
     solve()
     {
+      size_t k;
+
       if (mpi_size == 1)
-        solve_sequential();
+        k = solve_sequential();
       else
-        solve_parallel();
+        k = solve_parallel();
+
+      if (mpi_rank == 0)
+        {
+          if (k == max_iter - 1)
+            std::cerr << "\nERROR: Jacobi iterations did not converge in " << k
+                      << " iterations!\n";
+          else
+            std::cout << "\nConverged in " << k << " iterations!\n";
+        }
     }
 
     /// Compute L2 error norm w.r.t. exact solution.
@@ -174,7 +185,7 @@ namespace laplace
                      u_old(i, j + 1) + h_squared_f(i, j));
     }
 
-    void
+    size_t
     solve_sequential()
     {
       std::cout << "\nSolving Laplace problem in sequential mode...\n\n";
@@ -203,16 +214,12 @@ namespace laplace
           ++k;
         }
 
-      if (k == max_iter - 1)
-        std::cerr << "\nERROR: Jacobi iterations did not converge!\n";
-      else
-        std::cout << "\nConverged in " << k << " iterations!\n";
-
       // restore old number of threads
       omp_set_num_threads(old_num_threads);
+      return k;
     }
 
-    void
+    size_t
     solve_parallel()
     {
       if (mpi_rank == 0)
@@ -272,6 +279,8 @@ namespace laplace
 
       if (mpi_rank == 0)
         std::cout << "Data gathered successfully!\n";
+
+      return k;
     }
 
     /// Square mesh vertices.
