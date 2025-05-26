@@ -5,6 +5,8 @@
 #include <numbers>
 #include <string>
 
+#include <external/GetPot>
+
 #include <mpi.h>
 
 #include "laplace_solver.hpp"
@@ -29,13 +31,13 @@ main(int argc, char **argv)
   MPI_Comm_rank(mpi_comm, &mpi_rank);
 
   // initialize data
-  const T      left  = 0.0;
-  const T      right = 1.0;
-  const size_t n     = 11;
-  const T      g     = 0; // boundary values
+  T      left  = 0.0; // left side of square domain
+  T      right = 1.0; // right side of square domain
+  size_t n     = 11;  // number of points for each side of the domain
+  T      g     = 0;   // boundary values
 
-  const size_t max_iter = 1000;
-  const T      tol      = 1e-16;
+  size_t max_iter = 1000;  // maximum jacobi iterations
+  T      tol      = 1e-16; // tolerance
 
   // exact solution, boundary conditions and forcing term, as lambda functions
   function_type u_ex = [](const point_type &p) {
@@ -45,6 +47,21 @@ main(int argc, char **argv)
   function_type f_ex = [](const point_type &p) {
     return 8 * pi * pi * sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
   };
+
+  // parse data from file
+  GetPot            command_line(argc, argv);
+  const std::string filename = command_line.follow("", 2, "-f", "--file");
+
+  if (std::filesystem::exists(filename))
+    {
+      GetPot datafile(filename);
+
+      left     = datafile("left", left);
+      right    = datafile("right", right);
+      n        = datafile("n", n);
+      max_iter = datafile("max_iter", max_iter);
+      tol      = datafile("tol", tol);
+    }
 
   // solve laplace problem and take timings
   LaplaceSolver<T> ls(left, right, n, g, f_ex, max_iter, tol, mpi_comm);

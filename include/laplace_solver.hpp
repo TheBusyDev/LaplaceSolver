@@ -88,8 +88,8 @@ namespace laplace
 
       if (mpi_rank == 0)
         {
-          if (k == max_iter - 1)
-            std::cerr << "\nERROR: Jacobi iterations did not converge in " << k
+          if (k == max_iter)
+            std::cerr << "\nERROR: Jacobi method did not converge in " << k
                       << " iterations!\n";
           else
             std::cout << "\nConverged in " << k << " iterations!\n";
