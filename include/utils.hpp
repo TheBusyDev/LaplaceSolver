@@ -1,23 +1,38 @@
 #ifndef LAPLACE_UTILS_HPP
 #define LAPLACE_UTILS_HPP
 
-#include <iostream>
-#include <string>
+#include <chrono>
+#include <utility>
 
 namespace laplace::utils
 {
   /**
-   * @brief Print message on master rank only.
+   * @brief Take timing of given input function (in microseconds).
    *
-   * @param mpi_rank The current rank.
-   * @param msg      The message.
+   * @param fun  The function to be executed.
+   * @param args The input arguments.
+   *
+   * Return the elapsed time in microseconds.
    */
-  inline void
-  print(const int &mpi_rank, const std::string &msg)
+  template <typename Function, typename... Args>
+    requires std::invocable<Function, Args...>
+  double
+  chrono(Function fun, Args &&...args)
   {
-    if (mpi_rank == 0)
-      std::cout << msg << std::endl;
-  }
+    using namespace std::chrono;
+    using clock      = high_resolution_clock;
+    using time_point = high_resolution_clock::time_point;
+    using microsec   = microseconds;
+
+    // invoke fun and measure timing
+    time_point start_time = clock::now();
+    fun(std::forward<Args>(args)...);
+    time_point end_time = clock::now();
+    // convert into microseconds
+    auto elapsed_time = duration_cast<microsec>(end_time - start_time);
+    return elapsed_time.count();
+  };
+
 } // namespace laplace::utils
 
 #endif
