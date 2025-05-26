@@ -19,6 +19,9 @@ main(int argc, char **argv)
   MPI_Init(&argc, &argv);
   MPI_Comm mpi_comm = MPI_COMM_WORLD;
 
+  int mpi_rank;
+  MPI_Comm_rank(mpi_comm, &mpi_rank);
+
   // initialize data
   const T      left  = 0.0;
   const T      right = 1.0;
@@ -40,8 +43,12 @@ main(int argc, char **argv)
   LaplaceSolver ls(left, right, n, g, f_ex, max_iter, tol, mpi_comm);
   ls.solve();
 
-  const T l2_error = ls.compute_l2_error(u_ex);
-  std::cout << "\nL2 error norm w.r.t. exact solution: " << l2_error << "\n\n";
+  if (mpi_rank == 0)
+    {
+      const T l2_error = ls.compute_l2_error(u_ex);
+      std::cout << "\nL2 error norm w.r.t. exact solution: " << l2_error
+                << "\n\n";
+    }
 
   ls.write_csv("data/solution.csv");
   ls.write_vtk("data/solution.vtk");

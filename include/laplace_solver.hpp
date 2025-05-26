@@ -93,14 +93,22 @@ namespace laplace
     }
 
     /// Compute L2 error norm w.r.t. exact solution.
+    /// Return nan when it is not invoked by the master rank.
     T
     compute_l2_error(const function_type &u_ex) const
     {
-      auto u_ex_fun = [&](const size_t &i, const size_t &j) {
-        return u_ex(points(i, j));
-      };
+      if (mpi_rank == 0)
+        {
+          auto u_ex_fun = [&](const size_t &i, const size_t &j) {
+            return u_ex(points(i, j));
+          };
 
-      return u.compute_l2_error(h, u_ex_fun);
+          return u.compute_l2_error(h, u_ex_fun);
+        }
+      else
+        {
+          return NAN;
+        }
     }
 
     /// Write mesh and solution to csv file.
