@@ -2,10 +2,9 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <numbers>
 #include <string>
 
-#include <external/GetPot>
+#include <GetPot>
 
 #include <mpi.h>
 
@@ -16,11 +15,7 @@ int
 main(int argc, char **argv)
 {
   using namespace laplace;
-  using T             = double;
-  using point_type    = LaplaceSolver<T>::point_type;
-  using function_type = LaplaceSolver<T>::function_type;
-
-  constexpr T pi = std::numbers::pi_v<T>;
+  using T = double;
 
   // initialize MPI and define the communicator
   MPI_Init(&argc, &argv);
@@ -40,13 +35,8 @@ main(int argc, char **argv)
   T      tol      = 1e-16; // tolerance
 
   // exact solution, boundary conditions and forcing term, as lambda functions
-  function_type u_ex = [](const point_type &p) {
-    return sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
-  };
-
-  function_type f_ex = [](const point_type &p) {
-    return 8 * pi * pi * sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
-  };
+  std::string u_expr = "sin(2 * pi * x) * sin(2 * pi * y)";
+  std::string f_expr = "8 * pi * pi * sin(2 * pi * x) * sin(2* pi *y)";
 
   // parse data from file
   GetPot            command_line(argc, argv);
@@ -61,13 +51,18 @@ main(int argc, char **argv)
       n        = datafile("n", n);
       max_iter = datafile("max_iter", max_iter);
       tol      = datafile("tol", tol);
+      u_expr   = datafile("u_expr", u_expr);
+      f_expr   = datafile("f_expr", f_expr);
     }
 
+  utils::MuParserFun<T> u_fun(u_expr);
+  utils::MuParserFun<T> f_fun(f_expr);
+
   // solve laplace problem and take timings
-  LaplaceSolver<T> ls(left, right, n, g, f_ex, max_iter, tol, mpi_comm);
+  LaplaceSolver<T> ls(left, right, n, g, f_fun, max_iter, tol, mpi_comm);
 
   const double elapsed_time = utils::chrono([&]() { ls.solve(); });
-  const T      l2_error     = ls.compute_l2_error(u_ex);
+  const T      l2_error     = ls.compute_l2_error(u_fun);
 
   if (mpi_rank == 0)
     {

@@ -66,13 +66,13 @@ namespace laplace::type_traits
   using vtk_array_t = vtk_array<T>::type;
 
 
-  /// @brief Type used to define mesh points.
-  template <std::floating_point T, size_t DIM>
-  using point_type = std::array<T, DIM>;
+  /// @brief Type used to define 2D mesh points.
+  template <std::floating_point T>
+  using point_type = std::array<T, 2>;
 
-  /// @brief Signature of functions used to manipulate mesh points.
-  template <std::floating_point T, size_t DIM>
-  using function_type = std::function<T(const point_type<T, DIM> &)>;
+  /// @brief Signature of functions used to manipulate 2D mesh points.
+  template <std::floating_point T>
+  using function_type = std::function<T(const point_type<T> &)>;
 } // namespace laplace::type_traits
 
 #endif

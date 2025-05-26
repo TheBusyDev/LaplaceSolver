@@ -1,10 +1,18 @@
+# --------------------------------
+# IT MUST MATCH YOUR INSTALLATION!!
+PACS_ROOT ?= /home/pacs/pacs-examples/Examples
+# --------------------------------
+
+PACS_INC = $(PACS_ROOT)/include
+PACS_LIB = $(PACS_ROOT)/lib
+
 CXX       = mpic++
 CXXFLAGS ?= -std=c++20
-CPPFLAGS ?= -fopenmp -Wall -I./include -I$(mkVtkInc)
+CPPFLAGS ?= -fopenmp -Wall -I./include -I$(PACS_INC) -I$(mkVtkInc)
 
 EXEC     = main
-LDFLAGS  = -fopenmp
-LDLIBS   = -L$(mkVtkLib) -lvtkCommonCore-9.0 -lvtkCommonDataModel-9.0 -lvtkIOCore-9.0 -lvtkIOLegacy-9.0
+LDFLAGS  = -fopenmp -Wl,-rpath,$(PACS_LIB)
+LDLIBS   = -L$(PACS_LIB) -lmuparser -L$(mkVtkLib) -lvtkCommonCore-9.0 -lvtkCommonDataModel-9.0 -lvtkIOCore-9.0 -lvtkIOLegacy-9.0
 
 SRC      = $(wildcard src/*.cpp)
 HEADERS  = $(wildcard include/*.hpp)

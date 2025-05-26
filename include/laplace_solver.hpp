@@ -27,10 +27,10 @@ namespace laplace
   class LaplaceSolver
   {
   public:
-    /// Type used to define mesh points.
-    using point_type = type_traits::point_type<T, 2>;
-    /// Signature of functions used to manipulate mesh points.
-    using function_type = type_traits::function_type<T, 2>;
+    /// Type used to define 2D mesh points.
+    using point_type = type_traits::point_type<T>;
+    /// Signature of functions used to manipulate 2D mesh points.
+    using function_type = type_traits::function_type<T>;
 
     /// Constructor
     LaplaceSolver(const T             &left_,
@@ -59,7 +59,7 @@ namespace laplace
       // initialize data on master rank
       if (mpi_rank == 0)
         {
-#pragma omp parallel for shared(points, h_squared_f)
+#pragma omp parallel for firstprivate(f_fun)
           for (size_t i = 0; i < n; ++i)
             for (size_t j = 0; j < n; ++j)
               {
@@ -265,7 +265,7 @@ namespace laplace
         {
           u_old = u_local;
 
-#pragma omp parallel for shared(u_local)
+#pragma omp parallel for
           for (size_t i = 1; i < n_rows - 1; ++i)
             for (size_t j = 1; j < n_cols - 1; ++j)
               u_local(i, j) = jacobi_update(i, j, u_old, h_squared_f_local);
