@@ -140,7 +140,7 @@ namespace laplace::MPI
       else if (this->mpi_rank == this->mpi_size - 1)
         {
           MPI_Recv(/*buf=*/m_local.values.data() +
-                     ((n_local_rows - 1) * this->n_cols),
+                     ((n_local_ghost_rows - 1) * this->n_cols),
                    /*count=*/this->n_cols,
                    /*datatype=*/this->mpi_float_type,
                    /*source=*/0,
