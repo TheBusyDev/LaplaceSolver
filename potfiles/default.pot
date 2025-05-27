@@ -1,23 +1,25 @@
-# Left side of square domain
+# File with default parameters.
+
+# Left side of square domain.
 left = 0.0
 
-# Right side of square domain
+# Right side of square domain.
 right = 1.0
 
-# Number of points for each side of the domain
+# Number of points for each side of the domain.
 n = 11
 
-# Maximum jacobi iterations
+# Maximum jacobi iterations.
 max_iter = 1000
 
-# Tolerance on L2 norm to assess convergence (used as stopping criterion)
+# Tolerance on L2 norm to assess convergence (used as stopping criterion).
 tol = 1e-14
 
-# Exact solution expression
+# Exact solution expression.
 u_expr = 'sin(2 * pi * x) * sin(2 * pi * y)'
 
-# Boundary conditions expression
+# Boundary conditions expression.
 g_expr = '0'
 
-# Forcing term expression
+# Forcing term expression.
 f_expr = '8 * pi * pi * sin(2 * pi * x) * sin(2 * pi *y)'

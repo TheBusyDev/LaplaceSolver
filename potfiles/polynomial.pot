@@ -1,0 +1,26 @@
+# Solve Laplace problem with polynomial as exact solution.
+# The domain is a 2D square (-1, +1)^2.
+
+# Left side of square domain.
+left = -1.0
+
+# Right side of square domain.
+right = 1.0
+
+# Number of points for each side of the domain.
+n = 16
+
+# Maximum jacobi iterations.
+max_iter = 1000
+
+# Tolerance on L2 norm to assess convergence (used as stopping criterion).
+tol = 1e-6
+
+# Exact solution expression.
+u_expr = '(x^2 - 1) * (y^2 - 1)'
+
+# Boundary conditions expression.
+g_expr = '0'
+
+# Forcing term expression.
+f_expr = '-2 * (x^2 + y^2 - 2)'
