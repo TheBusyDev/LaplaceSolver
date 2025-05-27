@@ -45,7 +45,7 @@ main(int argc, char **argv)
   utils::MuParserFun f_fun(f_expr);
 
   // solve laplace problem and take timings
-  LaplaceSolver<T> ls(left, right, n, g_fun, f_fun, max_iter, tol, mpi_comm);
+  LaplaceSolver<T> ls(left, right, n, max_iter, tol, g_fun, f_fun, mpi_comm);
 
   const double elapsed_time = utils::chrono([&ls]() { ls.solve(); });
   const T      l2_error     = ls.compute_l2_error(u_fun);

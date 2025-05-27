@@ -21,7 +21,22 @@
 
 namespace laplace
 {
-  /// TODO: write docs
+  /**
+   * @brief Laplace solver class.
+   *
+   * This class set up and solve a Laplace problem using Jacobi method on a
+   * square domain. The domain extrema, mesh discretization, boundary conditions
+   * and forcing term are specified by the user in the class constructor.
+   *
+   * This class is designed to work in parallel in multiple MPI ranks, by
+   * firstly assembling global matrices and then scattering them among ranks.
+   * The for-loops are then further parallelized among threads with OpenMP
+   * (using an hybrid MPI-OpenMP approach).
+   *
+   * @note If the program is launched with one processor only (<tt>-n 1</tt> option
+   * from @c mpirun ), then Laplace problem is solved in sequential mode.
+   * Otherwise, parallel mode is enabled.
+   */
   template <std::floating_point T>
   class LaplaceSolver
   {
@@ -29,16 +44,27 @@ namespace laplace
     /// Type used to define 2D mesh points.
     using point_type = type_traits::point_type<T>;
 
-    /// Constructor
+    /**
+     * @brief Constructor.
+     *
+     * @param left_     The left side of the square domain.
+     * @param right_    The right side of the square domain.
+     * @param n_        The number of points for each side of the domain.
+     * @param max_iter_ The maximum iterations of the Jacobi solver.
+     * @param tol_      The tolerance to stop Jacobi iterations.
+     * @param g_fun     The boundary conditions, as a functor.
+     * @param f_fun     The forcing term, as a functor.
+     * @param mpi_comm_ MPI communicator.
+     */
     template <typename Function>
       requires type_traits::is_point_function<Function, T>
     LaplaceSolver(const T        &left_,
                   const T        &right_,
                   const size_t   &n_,
-                  Function       &g_fun,
-                  Function       &f_fun,
                   const size_t   &max_iter_,
                   const T        &tol_,
+                  Function       &g_fun,
+                  Function       &f_fun,
                   const MPI_Comm &mpi_comm_)
       : left(left_)
       , right(right_)
@@ -71,12 +97,19 @@ namespace laplace
         }
     }
 
+    /// Return a constant reference to the solution.
     const MPI::GlobalMatrix<T> &
     get_solution() const
     {
       return u;
     }
 
+    /**
+     * @brief Solve Laplace problem using Jacobi iterations.
+     *
+     * This method will automatically select between sequential mode (if
+     * @c mpi_size is set to 1) and parallel mode.
+     */
     void
     solve()
     {
@@ -149,7 +182,7 @@ namespace laplace
         }
     }
 
-    /// Write mesh and solution to vtk file.
+    /// Write mesh (as @c vtkStructuredPoints ) and solution to vtk file.
     void
     write_vtk(std::string filename) const
     {
@@ -192,6 +225,7 @@ namespace laplace
     }
 
   private:
+    /// Jacobi rule to update the solution.
     T
     jacobi_update(const size_t             &i,
                   const size_t             &j,
@@ -202,6 +236,14 @@ namespace laplace
                      u_old(i, j + 1) + h_squared_f(i, j));
     }
 
+    /**
+     * @brief Solve Laplace problem sequentially
+     *
+     * @return The number of iterations needed to reach convergence.
+     *
+     * @note OpenMP number of threads is set to 1 to ensure a sequential
+     * execution.
+     */
     size_t
     solve_sequential()
     {
@@ -236,6 +278,16 @@ namespace laplace
       return k;
     }
 
+    /**
+     * @brief Solve Laplace problem sequentially
+     *
+     * @return The number of iterations needed to reach convergence.
+     *
+     * This method scatters the global matrices (stored in the master rank only)
+     * to the local matrices (stored in all ranks), printing a brief recap of
+     * the memory allocation per rank. Then, Jacobi iterations are performed and
+     * finally local matrices are gathered in the master rank.
+     */
     size_t
     solve_parallel()
     {
@@ -314,6 +366,8 @@ namespace laplace
       return k;
     }
 
+    /// Gather and print nodes distribution (including ghost entries) among
+    /// ranks.
     void
     print_local_allocation(const size_t &n_local_points) const
     {

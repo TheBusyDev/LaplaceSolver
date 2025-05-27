@@ -38,6 +38,7 @@ clean:
 distclean: clean
 	$(RM) $(EXEC)
 	$(RM) **/*.gcda **/*.gcno
+	$(RM) *.csv *.vtk
 	$(RM) *~
 
 run: all

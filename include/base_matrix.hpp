@@ -17,14 +17,18 @@ namespace laplace::MPI
    *
    * @tparam T The data type to be stored inside the matrix.
    *
-   * This class stores data in a flat @c std::vector and offers a 2D matrix view
+   * This class stores data in a @c std::vector and offers a 2D matrix view
    * (with row-major ordering) through the @c operator() .
    */
   template <typename T>
   class BaseMatrix
   {
   public:
-    /// Constructor.
+    /**
+     * @brief Constructor.
+     *
+     * @param mpi_comm_ MPI communicator.
+     */
     BaseMatrix(const MPI_Comm &mpi_comm_)
       : n_rows(0)
       , n_cols(0)
@@ -88,16 +92,17 @@ namespace laplace::MPI
     }
 
     /**
-     * @brief Return L2 error norm w.r.t. other.
+     * @brief Return L2 error norm w.r.t. @c other .
      *
      * @param h     The mesh spacing.
      * @param other The other function/matrix to be compared with.
      *
      * @c other argument must be a functor. It will be invoked with 2
-     * indices {i,j} as input arguments (as specified by the concept
+     * indices {i,j} as input arguments (as prescribed by the concept
      * type_traits::is_index_function ).
      *
-     * @note Trigger an @c assert if @c other entries are out-of-range.
+     * @note Trigger an @c assert if @c other size is different from the
+     * size of the current matrix.
      */
     template <typename Function>
       requires type_traits::is_index_function<Function, T>
@@ -113,7 +118,7 @@ namespace laplace::MPI
             "2 matrices must have the same size to compute L2 error norm" &&
             this->size() == other.size());
           // BaseMatrix and derived classes are thread-safe,
-          // so no private copy is needed.
+          // so no private copy is needed
 #pragma omp parallel for private(diff) reduction(+ : acc)
           for (size_t i = 0; i < n_rows; ++i)
             for (size_t j = 0; j < n_cols; ++j)

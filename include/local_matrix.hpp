@@ -33,7 +33,7 @@ namespace laplace::MPI
      * This method exchanges ghost entries with adjacent ranks.
      *
      * @note This method is not supposed to exchange boundary values
-     * (i.e. first and last row data from global matrix are not sent).
+     * (i.e. first and last row data from global matrix are not received).
      */
     void
     exchange_ghost_entries()
