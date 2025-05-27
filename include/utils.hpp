@@ -48,7 +48,6 @@ namespace laplace::utils
    * This class provides a call operator to evaluate mathematical expressions
    * using muParser external library.
    */
-  template <std::floating_point T>
   class MuParserFun
   {
   public:
@@ -67,8 +66,8 @@ namespace laplace::utils
     }
 
     /// Return expression evaluated at point {x,y}.
-    T
-    operator()(const T &x_, const T &y_)
+    mu::value_type
+    operator()(const mu::value_type &x_, const mu::value_type &y_)
     {
       x = x_;
       y = y_;
@@ -84,11 +83,14 @@ namespace laplace::utils
         }
     }
 
-    /// Return expression evaluated at point p.
-    T
+    /// Return expression evaluated at point p (point components are casted
+    /// into @c mu::value_type before evaluation).
+    template <std::floating_point T>
+    mu::value_type
     operator()(const type_traits::point_type<T> &p)
     {
-      return (*this)(p[0], p[1]);
+      return (*this)(static_cast<mu::value_type>(p[0]),
+                     static_cast<mu::value_type>(p[1]));
     }
 
   private:
@@ -100,7 +102,7 @@ namespace laplace::utils
         {
           parser.DefineVar("x", &x);
           parser.DefineVar("y", &y);
-          parser.DefineConst("pi", std::numbers::pi_v<T>);
+          parser.DefineConst("pi", std::numbers::pi_v<double>);
           parser.SetExpr(expression);
         }
       catch (const mu::Parser::exception_type &e)
@@ -110,7 +112,7 @@ namespace laplace::utils
     }
 
     /// x and y variables, used to evaluate the expression.
-    T x, y;
+    mu::value_type x, y;
     /// mu::Parser object.
     mu::Parser parser;
   };

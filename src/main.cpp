@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <string>
 
 #include <GetPot>
@@ -26,11 +27,11 @@ main(int argc, char **argv)
   MPI_Comm_rank(mpi_comm, &mpi_rank);
 
   // default parameters
-  T      left     = 0.0;   // left side of square domain
-  T      right    = 1.0;   // right side of square domain
-  size_t n        = 11;    // number of points for each side of the domain
-  size_t max_iter = 1000;  // maximum jacobi iterations
-  T      tol      = 1e-16; // tolerance
+  T      left     = 0.0;  // left side of square domain
+  T      right    = 1.0;  // right side of square domain
+  size_t n        = 11;   // number of points for each side of the domain
+  size_t max_iter = 1000; // maximum jacobi iterations
+  T      tol      = std::numeric_limits<T>::epsilon() * 1000; // tolerance
 
   // exact solution, boundary conditions and forcing term
   std::string u_expr = "sin(2 * pi * x) * sin(2 * pi * y)";
@@ -60,9 +61,9 @@ main(int argc, char **argv)
     }
 
   // initialize muParser functions
-  utils::MuParserFun<T> u_fun(u_expr);
-  utils::MuParserFun<T> g_fun(g_expr);
-  utils::MuParserFun<T> f_fun(f_expr);
+  utils::MuParserFun u_fun(u_expr);
+  utils::MuParserFun g_fun(g_expr);
+  utils::MuParserFun f_fun(f_expr);
 
   // solve laplace problem and take timings
   LaplaceSolver<T> ls(left, right, n, g_fun, f_fun, max_iter, tol, mpi_comm);
