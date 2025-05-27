@@ -66,7 +66,7 @@ namespace laplace::utils
    */
   template <std::floating_point T>
   void
-  parse_params(int             argc,
+  parse_params(const int      &argc,
                char          **argv,
                T              &left,
                T              &right,
@@ -91,7 +91,7 @@ namespace laplace::utils
     // exact solution, boundary conditions and forcing term
     u_expr = "sin(2 * pi * x) * sin(2 * pi * y)";
     g_expr = "0";
-    f_expr = "8 * pi * pi * sin(2 * pi * x) * sin(2* pi *y)";
+    f_expr = "8 * pi * pi * sin(2 * pi * x) * sin(2 * pi *y)";
 
     // parse data from file
     GetPot            command_line(argc, argv);
