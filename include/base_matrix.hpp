@@ -2,6 +2,7 @@
 #define LAPLACE_MPI_BASE_MATRIX_HPP
 
 #include <cassert>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -74,8 +75,11 @@ namespace laplace::MPI
      * @param h     The mesh spacing.
      * @param other The other function/matrix to be compared with.
      *
-     * @note Trigger an @c assert if other entries are out-of-range when
-     * calling the @c operator() .
+     * @c other argument must be a functor. It will be invoked with 2
+     * indices {i,j} as input arguments (as specified by the concept
+     * type_traits::is_index_function ).
+     *
+     * @note Trigger an @c assert if @c other entries are out-of-range.
      */
     template <typename Function>
       requires type_traits::is_index_function<Function, T>
@@ -85,13 +89,32 @@ namespace laplace::MPI
       T diff = 0; // difference
       T acc  = 0; // accumulator
 
+      if constexpr (std::is_base_of_v<BaseMatrix<T>, Function>)
+        {
+          assert(
+            "2 matrices must have the same size to compute L2 error norm" &&
+            this->size() == other.size());
+          // BaseMatrix and derived classes are thread-safe,
+          // so no private copy is needed.
 #pragma omp parallel for private(diff) reduction(+ : acc)
-      for (size_t i = 0; i < n_rows; ++i)
-        for (size_t j = 0; j < n_cols; ++j)
-          {
-            diff = other(i, j) - (*this)(i, j);
-            acc += diff * diff;
-          }
+          for (size_t i = 0; i < n_rows; ++i)
+            for (size_t j = 0; j < n_cols; ++j)
+              {
+                diff = other(i, j) - (*this)(i, j);
+                acc += diff * diff;
+              }
+        }
+      else
+        {
+          // make a private copy of other to ensure thread-safety
+#pragma omp parallel for firstprivate(other) private(diff) reduction(+ : acc)
+          for (size_t i = 0; i < n_rows; ++i)
+            for (size_t j = 0; j < n_cols; ++j)
+              {
+                diff = other(i, j) - (*this)(i, j);
+                acc += diff * diff;
+              }
+        }
 
       return sqrt(h * acc);
     }

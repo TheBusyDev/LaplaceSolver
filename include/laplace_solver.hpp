@@ -97,7 +97,7 @@ namespace laplace
     }
 
     /// Compute L2 error norm w.r.t. exact solution.
-    /// Return nan when it is not invoked by the master rank.
+    /// Return @c nan when it is not invoked by the master rank.
     template <typename Function>
       requires type_traits::is_point_function<Function, T>
     T
@@ -105,7 +105,7 @@ namespace laplace
     {
       if (mpi_rank == 0)
         {
-          auto u_ex_fun = [&](const size_t &i, const size_t &j) {
+          auto u_ex_fun = [&, u_ex](const size_t &i, const size_t &j) mutable {
             return u_ex(points(i, j));
           };
 
