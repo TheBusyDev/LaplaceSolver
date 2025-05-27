@@ -2,7 +2,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <limits>
 #include <string>
 
 #include <GetPot>
@@ -31,7 +30,7 @@ main(int argc, char **argv)
   T      right    = 1.0;  // right side of square domain
   size_t n        = 11;   // number of points for each side of the domain
   size_t max_iter = 1000; // maximum jacobi iterations
-  T      tol      = std::numeric_limits<T>::epsilon() * 1000; // tolerance
+  T      tol      = type_traits::default_tol<T>; // tolerance
 
   // exact solution, boundary conditions and forcing term
   std::string u_expr = "sin(2 * pi * x) * sin(2 * pi * y)";

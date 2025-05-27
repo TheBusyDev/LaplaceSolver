@@ -3,6 +3,7 @@
 
 #include <array>
 #include <concepts>
+#include <limits>
 #include <type_traits>
 
 #include <mpi.h>
@@ -12,6 +13,16 @@
 
 namespace laplace::type_traits
 {
+  /// @brief Default tolerance.
+  template <std::floating_point T>
+  constexpr T default_tol = std::numeric_limits<T>::epsilon() * 1000;
+
+
+  /// @brief @c nan value for the selected type.
+  template <std::floating_point T>
+  constexpr T nan = std::numeric_limits<T>::quiet_NaN();
+
+
   /// @brief MPI floating point type to send data among ranks.
   template <std::floating_point T>
   struct mpi_float_type;
@@ -76,6 +87,7 @@ namespace laplace::type_traits
     std::is_floating_point_v<T> &&
     std::convertible_to<std::invoke_result_t<Function, const point_type<T> &>,
                         T>;
+
 
   /// @brief Concept to check functions used to manipulate 2D mesh points by index.
   template <typename Function, typename T>

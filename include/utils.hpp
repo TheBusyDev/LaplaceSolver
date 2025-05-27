@@ -2,7 +2,6 @@
 #define LAPLACE_UTILS_HPP
 
 #include <chrono>
-#include <cmath>
 #include <concepts>
 #include <numbers>
 #include <string>
@@ -79,7 +78,7 @@ namespace laplace::utils
       catch (const mu::Parser::exception_type &e)
         {
           std::cerr << e.GetMsg() << std::endl;
-          return NAN;
+          return type_traits::nan<mu::value_type>;
         }
     }
 
@@ -102,7 +101,7 @@ namespace laplace::utils
         {
           parser.DefineVar("x", &x);
           parser.DefineVar("y", &y);
-          parser.DefineConst("pi", std::numbers::pi_v<double>);
+          parser.DefineConst("pi", std::numbers::pi_v<mu::value_type>);
           parser.SetExpr(expression);
         }
       catch (const mu::Parser::exception_type &e)

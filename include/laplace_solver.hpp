@@ -1,7 +1,6 @@
 #ifndef LAPLACE_LAPLACE_SOLVER_HPP
 #define LAPLACE_LAPLACE_SOLVER_HPP
 
-#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <numeric>
@@ -115,7 +114,7 @@ namespace laplace
         }
       else
         {
-          return NAN;
+          return type_traits::nan<T>;
         }
     }
 
