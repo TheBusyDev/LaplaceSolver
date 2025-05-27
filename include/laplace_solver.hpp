@@ -29,18 +29,18 @@ namespace laplace
   public:
     /// Type used to define 2D mesh points.
     using point_type = type_traits::point_type<T>;
-    /// Signature of functions used to manipulate 2D mesh points.
-    using function_type = type_traits::function_type<T>;
 
     /// Constructor
-    LaplaceSolver(const T             &left_,
-                  const T             &right_,
-                  const size_t        &n_,
-                  const T             &g,
-                  const function_type &f_fun,
-                  const size_t        &max_iter_,
-                  const T             &tol_,
-                  const MPI_Comm      &mpi_comm_)
+    template <typename Function>
+      requires type_traits::is_point_function<Function, T>
+    LaplaceSolver(const T        &left_,
+                  const T        &right_,
+                  const size_t   &n_,
+                  const T        &g,
+                  Function       &f_fun,
+                  const size_t   &max_iter_,
+                  const T        &tol_,
+                  const MPI_Comm &mpi_comm_)
       : left(left_)
       , right(right_)
       , n(n_)
@@ -98,8 +98,10 @@ namespace laplace
 
     /// Compute L2 error norm w.r.t. exact solution.
     /// Return nan when it is not invoked by the master rank.
+    template <typename Function>
+      requires type_traits::is_point_function<Function, T>
     T
-    compute_l2_error(const function_type &u_ex) const
+    compute_l2_error(Function &u_ex) const
     {
       if (mpi_rank == 0)
         {
@@ -282,7 +284,7 @@ namespace laplace
                         /*comm=*/mpi_comm);
 
 #ifndef NDEBUG
-          T l2_error_acc; // accumulator
+          T l2_error_acc = 0; // accumulator
           MPI_Reduce(/*sendbuf=*/&l2_error_local,
                      /*recvbuf=*/&l2_error_acc,
                      /*count=*/1,

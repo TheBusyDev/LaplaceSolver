@@ -3,7 +3,6 @@
 
 #include <array>
 #include <concepts>
-#include <functional>
 #include <type_traits>
 
 #include <mpi.h>
@@ -70,9 +69,21 @@ namespace laplace::type_traits
   template <std::floating_point T>
   using point_type = std::array<T, 2>;
 
-  /// @brief Signature of functions used to manipulate 2D mesh points.
-  template <std::floating_point T>
-  using function_type = std::function<T(const point_type<T> &)>;
+
+  /// @brief Concept to check functions used to manipulate 2D mesh points.
+  template <typename Function, typename T>
+  concept is_point_function =
+    std::is_floating_point_v<T> &&
+    std::convertible_to<std::invoke_result_t<Function, const point_type<T> &>,
+                        T>;
+
+  /// @brief Concept to check functions used to manipulate 2D mesh points by index.
+  template <typename Function, typename T>
+  concept is_index_function =
+    std::is_floating_point_v<T> &&
+    std::convertible_to<
+      std::invoke_result_t<Function, const size_t &, const size_t &>,
+      T>;
 } // namespace laplace::type_traits
 
 #endif

@@ -77,7 +77,7 @@ namespace laplace::utils
         {
           return parser.Eval();
         }
-      catch (mu::Parser::exception_type &e)
+      catch (const mu::Parser::exception_type &e)
         {
           std::cerr << e.GetMsg() << std::endl;
           return NAN;

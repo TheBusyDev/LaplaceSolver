@@ -77,10 +77,10 @@ namespace laplace::MPI
      * @note Trigger an @c assert if other entries are out-of-range when
      * calling the @c operator() .
      */
-    template <typename other_type>
-      requires std::invocable<other_type, const size_t &, const size_t &>
+    template <typename Function>
+      requires type_traits::is_index_function<Function, T>
     T
-    compute_l2_error(const T &h, const other_type &other) const
+    compute_l2_error(const T &h, Function &other) const
     {
       T diff = 0; // difference
       T acc  = 0; // accumulator
