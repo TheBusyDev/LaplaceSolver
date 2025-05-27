@@ -102,9 +102,9 @@ namespace laplace::utils
         if (mpi_rank == 0)
           {
             if (!filename.empty())
-              std::cerr << "ERROR: " << filename << " not found!" << std::endl;
+              std::cerr << "ERROR: " << filename << " not found!\n";
 
-            std::cout << "Using default parameters..." << std::endl;
+            std::cerr << "Using default parameters...\n";
           }
 
         return;
@@ -154,15 +154,14 @@ namespace laplace::utils
         if (!filename.ends_with(".csv"))
           filename += ".csv";
 
-        std::cout << "Writing performance data to " << filename << "..."
-                  << std::endl;
+        std::cout << "Writing performance data to " << filename << "...\n";
 
         const bool    is_new_file = !std::filesystem::exists(filename);
         std::ofstream ofs(filename, std::ios_base::app);
 
         if (!ofs)
           {
-            std::cerr << "ERROR: cannot open " << filename << "!" << std::endl;
+            std::cerr << "ERROR: cannot open " << filename << "!\n";
             return;
           }
 

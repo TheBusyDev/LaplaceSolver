@@ -124,9 +124,9 @@ namespace laplace
         {
           if (k == max_iter)
             std::cerr << "\nERROR: Jacobi method did not converge in " << k
-                      << " iterations!" << std::endl;
+                      << " iterations!\n";
           else
-            std::cout << "\nConverged in " << k << " iterations!" << std::endl;
+            std::cout << "\nConverged in " << k << " iterations!\n";
         }
     }
 
@@ -160,13 +160,12 @@ namespace laplace
           if (!filename.ends_with(".csv"))
             filename += ".csv";
 
-          std::cout << "Writing solution to " << filename << "..." << std::endl;
+          std::cout << "Writing solution to " << filename << "...\n";
           std::ofstream ofs(filename);
 
           if (!ofs)
             {
-              std::cerr << "ERROR: cannot open " << filename << "!"
-                        << std::endl;
+              std::cerr << "ERROR: cannot open " << filename << "!\n";
               return;
             }
 
@@ -192,7 +191,7 @@ namespace laplace
           if (!filename.ends_with(".vtk"))
             filename += ".vtk";
 
-          std::cout << "Writing solution to " << filename << "..." << std::endl;
+          std::cout << "Writing solution to " << filename << "...\n";
 
           // create structured points dataset
           vtkNew<vtkStructuredPoints> grid;
@@ -248,8 +247,7 @@ namespace laplace
     size_t
     solve_sequential()
     {
-      std::cout << "\nSolving Laplace problem in sequential mode..."
-                << std::endl;
+      std::cout << "\nSolving Laplace problem in sequential mode...\n";
 
       const int old_num_threads = omp_get_num_threads();
       omp_set_num_threads(1); // run sequentially (on 1 thread only)
@@ -295,7 +293,7 @@ namespace laplace
     {
       if (mpi_rank == 0)
         std::cout << "\nSolving Laplace problem in parallel mode...\n"
-                  << "Scattering data among the ranks..." << std::endl;
+                  << "Scattering data among the ranks...\n";
 
       // scatter global matrix among all the ranks
       MPI::LocalMatrix<T> u_local(mpi_comm);
@@ -305,7 +303,7 @@ namespace laplace
       const auto &[n_rows, n_cols] = u_local.size();
 
       if (mpi_rank == 0)
-        std::cout << "Data scattered sucessfully!" << std::endl;
+        std::cout << "Data scattered sucessfully!\n";
 
       print_local_allocation(n_rows * n_cols);
 
@@ -316,7 +314,7 @@ namespace laplace
       MPI::LocalMatrix<T> u_old = u_local;
 
       if (mpi_rank == 0)
-        std::cout << "Starting Jacobi iterations..." << std::endl;
+        std::cout << "Starting Jacobi iterations...\n";
 
       while (k < max_iter && !has_converged)
         {
@@ -358,12 +356,12 @@ namespace laplace
 
       // gather data from all the ranks
       if (mpi_rank == 0)
-        std::cout << "Gathering data from all the ranks..." << std::endl;
+        std::cout << "Gathering data from all the ranks...\n";
 
       u.gather(u_local);
 
       if (mpi_rank == 0)
-        std::cout << "Data gathered successfully!" << std::endl;
+        std::cout << "Data gathered successfully!\n";
 
       return k;
     }

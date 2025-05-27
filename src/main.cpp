@@ -52,9 +52,8 @@ main(int argc, char **argv)
 
   if (mpi_rank == 0)
     {
-      std::cout << "\nElapsed time: " << elapsed_time << " microsec"
-                << "\nL2 error norm w.r.t. exact solution: " << l2_error << "\n"
-                << std::endl;
+      std::cout << "\nL2 error norm w.r.t. exact solution: " << l2_error
+                << "\n\n";
     }
 
   // save results
