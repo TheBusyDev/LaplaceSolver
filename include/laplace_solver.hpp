@@ -36,7 +36,7 @@ namespace laplace
     LaplaceSolver(const T        &left_,
                   const T        &right_,
                   const size_t   &n_,
-                  const T        &g,
+                  Function       &g_fun,
                   Function       &f_fun,
                   const size_t   &max_iter_,
                   const T        &tol_,
@@ -47,24 +47,26 @@ namespace laplace
       , h((right_ - left_) / (n_ - 1))
       , max_iter(max_iter_)
       , tol(tol_)
-      , u(n_, n_, g, mpi_comm_)
-      , h_squared_f(n_, n_, 0, mpi_comm_)
-      , points(n_, n_, {0, 0}, mpi_comm_)
+      , points(n_, n_, mpi_comm_)
+      , u(n_, n_, mpi_comm_)
+      , h_squared_f(n_, n_, mpi_comm_)
       , mpi_comm(mpi_comm_)
     {
       // initialize MPI variables
       MPI_Comm_size(mpi_comm, &mpi_size);
       MPI_Comm_rank(mpi_comm, &mpi_rank);
 
-      // initialize data on master rank
+      // initialize data on master rank (solution is initialized with
+      // boundary data)
       if (mpi_rank == 0)
         {
-#pragma omp parallel for firstprivate(f_fun)
+#pragma omp parallel for firstprivate(g_fun, f_fun)
           for (size_t i = 0; i < n; ++i)
             for (size_t j = 0; j < n; ++j)
               {
                 const point_type p{left + i * h, left + j * h};
                 points(i, j)      = p;
+                u(i, j)           = g_fun(p);
                 h_squared_f(i, j) = h * h * f_fun(p);
               }
         }
@@ -359,13 +361,13 @@ namespace laplace
     /// The tolerance to stop the jacobi iterations.
     const T tol;
 
+    /// Points matrix.
+    MPI::GlobalMatrix<point_type> points;
     /// Solution matrix.
     MPI::GlobalMatrix<T> u;
     /// Forcing term matrix - (h^2 * f) is precomputed to save computational
     /// resources when performing the jacobi iterations.
     MPI::GlobalMatrix<T> h_squared_f;
-    /// Points matrix.
-    MPI::GlobalMatrix<point_type> points;
 
     /// MPI communicator.
     const MPI_Comm mpi_comm;

@@ -29,12 +29,10 @@ namespace laplace::MPI
      *
      * @param n_rows_       The number of rows.
      * @param n_cols_       The number of columns.
-     * @param fill_in_value The fill-in value.
      * @param mpi_comm_     MPI communicator.
      */
     GlobalMatrix(const size_t   &n_rows_,
                  const size_t   &n_cols_,
-                 const T        &fill_in_value,
                  const MPI_Comm &mpi_comm_)
       : BaseMatrix<T>(mpi_comm_)
     {
@@ -54,7 +52,7 @@ namespace laplace::MPI
       if (this->mpi_rank == 0)
         {
           // resize the underlying vector
-          this->resize(n_rows_, n_cols_, fill_in_value);
+          this->resize(n_rows_, n_cols_);
 
           // fill counts and displacements to scatter data later
           counts.resize(this->mpi_size);
