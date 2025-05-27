@@ -104,7 +104,7 @@ namespace laplace::utils
             if (!filename.empty())
               std::cerr << "ERROR: " << filename << " not found!\n";
 
-            std::cerr << "Using default parameters...\n";
+            std::cout << "Using default parameters...\n";
           }
 
         return;
