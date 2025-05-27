@@ -1,6 +1,4 @@
-#include <cmath>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -80,31 +78,9 @@ main(int argc, char **argv)
   ls.write_csv("solution.csv");
   ls.write_vtk("solution.vtk");
 
-  // save timings and L2 error norm
-  if (mpi_rank == 0)
-    {
-      const std::string filename    = "performance.csv";
-      const bool        is_new_file = !std::filesystem::exists(filename);
-      std::ofstream     ofs(filename, std::ios_base::app);
-
-      if (!ofs)
-        {
-          std::cerr << "ERROR: cannot open " << filename << "!\n";
-        }
-      else
-        {
-          // print header
-          if (is_new_file)
-            ofs << "\"n_cores\", \"n_points\", \"time[microsec]\", "
-                   "\"L2_error_norm\"\n";
-
-          // print performance information
-          ofs << mpi_size << ", " << n << ", " << elapsed_time << ", "
-              << l2_error << "\n";
-
-          ofs.close();
-        }
-    }
+  // save performance data
+  utils::write_performance(
+    "performance.csv", n, elapsed_time, l2_error, mpi_comm);
 
   // finalize MPI
   MPI_Finalize();
