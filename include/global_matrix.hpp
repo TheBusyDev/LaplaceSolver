@@ -27,9 +27,9 @@ namespace laplace::MPI
     /**
      * @brief Constructor.
      *
-     * @param n_rows_       The number of rows.
-     * @param n_cols_       The number of columns.
-     * @param mpi_comm_     MPI communicator.
+     * @param n_rows_    The number of rows.
+     * @param n_cols_    The number of columns.
+     * @param mpi_comm_  MPI communicator.
      */
     GlobalMatrix(const size_t   &n_rows_,
                  const size_t   &n_cols_,

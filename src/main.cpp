@@ -1,8 +1,5 @@
-#include <filesystem>
 #include <iostream>
 #include <string>
-
-#include <GetPot>
 
 #include <mpi.h>
 
@@ -19,43 +16,28 @@ main(int argc, char **argv)
   MPI_Init(&argc, &argv);
   const MPI_Comm mpi_comm = MPI_COMM_WORLD;
 
-  int mpi_size, mpi_rank;
-  MPI_Comm_size(mpi_comm, &mpi_size);
+  int mpi_rank;
   MPI_Comm_rank(mpi_comm, &mpi_rank);
 
-  // default parameters
-  T      left     = 0.0;  // left side of square domain
-  T      right    = 1.0;  // right side of square domain
-  size_t n        = 11;   // number of points for each side of the domain
-  size_t max_iter = 1000; // maximum jacobi iterations
-  T      tol      = type_traits::default_tol<T>; // tolerance
+  // parse parameters
+  T      left, right; // square domain extrema
+  size_t n;           // number of points
+  size_t max_iter;    // maximum iterations
+  T      tol;         // tolerance
+  // exact solution, boundary conditions and forcing term, as a string
+  std::string u_expr, g_expr, f_expr;
 
-  // exact solution, boundary conditions and forcing term
-  std::string u_expr = "sin(2 * pi * x) * sin(2 * pi * y)";
-  std::string g_expr = "0";
-  std::string f_expr = "8 * pi * pi * sin(2 * pi * x) * sin(2* pi *y)";
-
-  // parse data from file
-  GetPot            command_line(argc, argv);
-  const std::string filename = command_line.follow("", 2, "-f", "--file");
-
-  if (std::filesystem::exists(filename))
-    {
-      GetPot datafile(filename);
-      left     = datafile("left", left);
-      right    = datafile("right", right);
-      n        = datafile("n", n);
-      max_iter = datafile("max_iter", max_iter);
-      tol      = datafile("tol", tol);
-      u_expr   = datafile("u_expr", u_expr);
-      g_expr   = datafile("g_expr", g_expr);
-      f_expr   = datafile("f_expr", f_expr);
-    }
-  else
-    {
-      std::cerr << "ERROR: " << filename << " not found!\n"
-                << "Using default parameters...\n";
-    }
+  utils::parse_params(argc,
+                      argv,
+                      left,
+                      right,
+                      n,
+                      max_iter,
+                      tol,
+                      u_expr,
+                      g_expr,
+                      f_expr,
+                      mpi_comm);
 
   // initialize muParser functions
   utils::MuParserFun u_fun(u_expr);

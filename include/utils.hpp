@@ -10,6 +10,7 @@
 #include <string>
 #include <utility>
 
+#include <GetPot>
 #include <muParser.h>
 
 #include "type_traits.hpp"
@@ -41,6 +42,83 @@ namespace laplace::utils
     // convert into microseconds
     auto elapsed_time = duration_cast<microsec>(end_time - start_time);
     return elapsed_time.count();
+  }
+
+
+  /**
+   * @brief Read and parse parameters from GetPot file.
+   *
+   * @param argc     The input arguments of @c main .
+   * @param argv     The input arguments of @c main .
+   * @param left     The left side of the square domain.
+   * @param right    The right side of the square domain.
+   * @param n        The number of points for each side of the domain.
+   * @param max_iter The maximum iterations of the Jacobi solver.
+   * @param tol      The tolerance to stop Jacobi iterations.
+   * @param u_expr   The exact solution, formatted as a string.
+   * @param g_expr   The boundary conditions, formatted as a string.
+   * @param f_expr   The forcing term, formatted as a string.
+   * @param mpi_comm MPI communicator.
+   *
+   * @note @c GetPot parses input arguments, following @c -f option.
+   * If the file specified by the user through @c -f argument is not found,
+   * then default parameters will be used.
+   */
+  template <std::floating_point T>
+  void
+  parse_params(int             argc,
+               char          **argv,
+               T              &left,
+               T              &right,
+               size_t         &n,
+               size_t         &max_iter,
+               T              &tol,
+               std::string    &u_expr,
+               std::string    &g_expr,
+               std::string    &f_expr,
+               const MPI_Comm &mpi_comm)
+  {
+    int mpi_rank;
+    MPI_Comm_rank(mpi_comm, &mpi_rank);
+
+    // default parameters
+    left     = 0.0;  // left side of square domain
+    right    = 1.0;  // right side of square domain
+    n        = 11;   // number of points for each side of the domain
+    max_iter = 1000; // maximum jacobi iterations
+    tol      = type_traits::default_tol<T>; // tolerance
+
+    // exact solution, boundary conditions and forcing term
+    u_expr = "sin(2 * pi * x) * sin(2 * pi * y)";
+    g_expr = "0";
+    f_expr = "8 * pi * pi * sin(2 * pi * x) * sin(2* pi *y)";
+
+    // parse data from file
+    GetPot            command_line(argc, argv);
+    const std::string filename = command_line.follow("", 2, "-f", "--file");
+
+    if (!std::filesystem::exists(filename))
+      {
+        if (mpi_rank == 0)
+          {
+            if (!filename.empty())
+              std::cerr << "ERROR: " << filename << " not found!\n";
+
+            std::cerr << "Using default parameters...\n";
+          }
+
+        return;
+      }
+
+    GetPot datafile(filename);
+    left     = datafile("left", left);
+    right    = datafile("right", right);
+    n        = datafile("n", n);
+    max_iter = datafile("max_iter", max_iter);
+    tol      = datafile("tol", tol);
+    u_expr   = datafile("u_expr", u_expr);
+    g_expr   = datafile("g_expr", g_expr);
+    f_expr   = datafile("f_expr", f_expr);
   }
 
 
