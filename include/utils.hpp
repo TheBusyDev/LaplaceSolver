@@ -10,6 +10,9 @@
 #include <string>
 #include <utility>
 
+#include <mpi.h>
+#include <omp.h>
+
 #include <GetPot>
 #include <muParser.h>
 
@@ -136,7 +139,8 @@ namespace laplace::utils
    * @param mpi_comm     MPI communicator.
    *
    * @c filename will be written with the following data:
-   * number of cores, number of points, elapsed time and L2 error norm.
+   * number of cores, number of threads, number of points, elapsed time and
+   * L2 error norm.
    *
    * @note If @c filename does not exist, then it will be created and a header
    * will be printed out.
@@ -149,9 +153,12 @@ namespace laplace::utils
                     const T        &l2_error,
                     const MPI_Comm &mpi_comm)
   {
-    int mpi_size, mpi_rank;
+    int mpi_size, mpi_rank, num_threads;
     MPI_Comm_size(mpi_comm, &mpi_size);
     MPI_Comm_rank(mpi_comm, &mpi_rank);
+
+#pragma omp parallel master
+    num_threads = omp_get_num_threads();
 
     if (mpi_rank == 0)
       {
@@ -171,12 +178,13 @@ namespace laplace::utils
 
         // print header
         if (is_new_file)
-          ofs << "\"n_cores\", \"n_points\", \"time[microsec]\", "
-                 "\"L2_error_norm\"\n";
+          ofs
+            << "\"n_cores\", \"n_threads\", \"n_points\", \"time[microsec]\", "
+               "\"L2_error_norm\"\n";
 
         // print performance information
-        ofs << mpi_size << ", " << n << ", " << elapsed_time << ", " << l2_error
-            << "\n";
+        ofs << mpi_size << ", " << num_threads << ", " << n << ", "
+            << elapsed_time << ", " << l2_error << "\n";
 
         ofs.close();
       }
