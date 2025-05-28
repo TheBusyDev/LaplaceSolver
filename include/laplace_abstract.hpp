@@ -55,8 +55,8 @@ namespace laplace
                     const size_t   &max_iter_,
                     const T        &tol_,
                     const T        &u0,
-                    Function        g_fun,
-                    Function        f_fun,
+                    const Function &g_fun,
+                    const Function &f_fun,
                     const MPI_Comm &mpi_comm_)
       : left(left_)
       , right(right_)
@@ -124,11 +124,11 @@ namespace laplace
     template <typename Function>
       requires type_traits::is_point_function<Function, T>
     T
-    l2_error(Function u_ex) const
+    l2_error(const Function &u_ex) const
     {
       if (mpi_rank == 0)
         {
-          auto u_ex_pt = [&, u_ex](const size_t &i, const size_t &j) mutable {
+          auto u_ex_pt = [&, u_ex](const size_t &i, const size_t &j) {
             return u_ex(points(i, j));
           };
 

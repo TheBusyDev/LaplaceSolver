@@ -31,7 +31,7 @@ namespace laplace::utils
   template <typename Function, typename... Args>
     requires std::invocable<Function, Args...>
   double
-  chrono(Function fun, Args &&...args)
+  chrono(const Function &fun, Args &&...args)
   {
     using namespace std::chrono;
     using clock      = high_resolution_clock;
@@ -217,7 +217,7 @@ namespace laplace::utils
     /// Return expression evaluated at point {x,y}.
     template <std::floating_point T>
     T
-    operator()(const T &x_, const T &y_)
+    operator()(const T &x_, const T &y_) const
     {
       x = static_cast<mu::value_type>(x_);
       y = static_cast<mu::value_type>(y_);
@@ -236,7 +236,7 @@ namespace laplace::utils
     /// Return expression evaluated at point p.
     template <std::floating_point T>
     T
-    operator()(const type_traits::point_type<T> &p)
+    operator()(const type_traits::point_type<T> &p) const
     {
       return (*this)(p[0], p[1]);
     }
@@ -260,7 +260,7 @@ namespace laplace::utils
     }
 
     /// x and y variables, used to evaluate the expression.
-    mu::value_type x, y;
+    mutable mu::value_type x, y;
     /// mu::Parser object.
     mu::Parser parser;
   };

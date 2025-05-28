@@ -111,7 +111,7 @@ namespace laplace::MPI
     template <typename Function>
       requires type_traits::is_index_function<Function, T>
     T
-    frob_error_squared(Function &other) const
+    frob_error_squared(const Function &other) const
     {
       T diff;    // difference
       T acc = 0; // accumulator
@@ -150,7 +150,7 @@ namespace laplace::MPI
     template <typename Function>
       requires type_traits::is_index_function<Function, T>
     T
-    frob_error(Function &other) const
+    frob_error(const Function &other) const
     {
       return sqrt(frob_error_squared(other));
     }
