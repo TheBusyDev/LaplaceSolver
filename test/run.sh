@@ -2,6 +2,7 @@
 
 n_points=(16 32 64 128 256)
 n_cores=(1 2 4)
+n_threads=2
 
 rm *.csv *.vtk *.png
 
@@ -20,7 +21,7 @@ do
     mkdir -p $results_dir
 
     printf "\n\n\nStarting test with $np points and $nc cores...\n"
-    mpirun -n $nc ../main -f tmp.pot
+    OMP_NUM_THREADS=$n_threads mpirun -n $nc ../main -f tmp.pot
 
     # move results to results directory
     mv solution.{csv,vtk} $results_dir/.
