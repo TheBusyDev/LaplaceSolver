@@ -66,7 +66,7 @@ main(int argc, char **argv)
   elapsed_time /= n_tests;
 
   ls.solve();
-  const T l2_error = ls.compute_l2_error(u_fun);
+  const T l2_error = ls.l2_error(u_fun);
 
   if (mpi_rank == 0)
     {

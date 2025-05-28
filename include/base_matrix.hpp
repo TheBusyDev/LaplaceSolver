@@ -95,9 +95,10 @@ namespace laplace::MPI
     }
 
     /**
-     * @brief Return L2 error norm w.r.t. @c other .
+     * @brief Return square of Frobenius error norm w.r.t. @c other
+     * (i.e. Frobenius norm of the difference between this matrix
+     * and @c other ).
      *
-     * @param h     The mesh spacing.
      * @param other The other function/matrix to be compared with.
      *
      * @c other argument must be a functor. It will be invoked with 2
@@ -110,10 +111,10 @@ namespace laplace::MPI
     template <typename Function>
       requires type_traits::is_index_function<Function, T>
     T
-    compute_l2_error(const T &h, Function &other) const
+    frob_error_squared(Function &other) const
     {
-      T diff = 0; // difference
-      T acc  = 0; // accumulator
+      T diff;    // difference
+      T acc = 0; // accumulator
 
       if constexpr (std::is_base_of_v<BaseMatrix<T>, Function>)
         {
@@ -142,7 +143,16 @@ namespace laplace::MPI
               }
         }
 
-      return sqrt(h * acc);
+      return acc;
+    }
+
+    /// Return Frobenius norm error (i.e. square root of the method above).
+    template <typename Function>
+      requires type_traits::is_index_function<Function, T>
+    T
+    frob_error(Function &other) const
+    {
+      return sqrt(frob_error_squared(other));
     }
 
   protected:

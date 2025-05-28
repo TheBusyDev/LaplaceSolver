@@ -1,6 +1,7 @@
 #ifndef LAPLACE_LAPLACE_SOLVER_HPP
 #define LAPLACE_LAPLACE_SOLVER_HPP
 
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <numeric>
@@ -145,15 +146,15 @@ namespace laplace
     template <typename Function>
       requires type_traits::is_point_function<Function, T>
     T
-    compute_l2_error(Function &u_ex) const
+    l2_error(Function &u_ex) const
     {
       if (mpi_rank == 0)
         {
-          auto u_ex_fun = [&, u_ex](const size_t &i, const size_t &j) mutable {
+          auto u_ex_pt = [&, u_ex](const size_t &i, const size_t &j) mutable {
             return u_ex(points(i, j));
           };
 
-          return u.compute_l2_error(h, u_ex_fun);
+          return h * u.frob_error(u_ex_pt);
         }
       else
         {
@@ -262,12 +263,15 @@ namespace laplace
       const int old_num_threads = omp_get_num_threads();
       omp_set_num_threads(1); // run sequentially (on 1 thread only)
 
-      T      l2_error = tol + 1;
-      size_t k        = 0;
+      const T h_squared   = h * h;
+      const T tol_squared = tol * tol;
+
+      T      l2_error_squared = tol_squared + 1;
+      size_t k                = 0;
 
       MPI::GlobalMatrix<T> u_old = u;
 
-      while (k < max_iter && l2_error > tol)
+      while (k < max_iter && l2_error_squared > tol_squared)
         {
           u_old = u;
 
@@ -275,10 +279,10 @@ namespace laplace
             for (size_t j = 1; j < n - 1; ++j)
               u(i, j) = jacobi_update(i, j, u_old, h_squared_f);
 
-          l2_error = u.compute_l2_error(h, u_old);
+          l2_error_squared = h_squared * u.frob_error_squared(u_old);
 #ifndef NDEBUG
-          std::cout << "Iteration " << k << ", L2 error norm: " << l2_error
-                    << "\n";
+          std::cout << "Iteration " << k
+                    << ", L2 error norm: " << sqrt(l2_error_squared) << "\n";
 #endif
           ++k;
         }
@@ -318,8 +322,10 @@ namespace laplace
       print_local_allocation(n_rows * n_cols);
 
       // perform jacobi iterations
-      bool   has_converged = false;
-      size_t k             = 0;
+      const T h_squared     = h * h;
+      const T tol_squared   = tol * tol;
+      bool    has_converged = false;
+      size_t  k             = 0;
 
       MPI::LocalMatrix<T> u_old = u_local;
 
@@ -336,9 +342,10 @@ namespace laplace
               u_local(i, j) = jacobi_update(i, j, u_old, h_squared_f_local);
 
           u_local.exchange_ghost_entries();
-          const T l2_error_local = u_local.compute_l2_error(h, u_old);
+          const T l2_error_squared =
+            h_squared * u_local.frob_error_squared(u_old);
 
-          const bool has_converged_locally = l2_error_local < tol;
+          const bool has_converged_locally = l2_error_squared < tol_squared;
           MPI_Allreduce(/*sendbuf=*/&has_converged_locally,
                         /*recvbuf=*/&has_converged,
                         /*count=*/1,
@@ -347,7 +354,8 @@ namespace laplace
                         /*comm=*/mpi_comm);
 
 #ifndef NDEBUG
-          T l2_error_acc = 0; // accumulator
+          const T l2_error_local = sqrt(l2_error_squared);
+          T       l2_error_acc   = 0; // accumulator
           MPI_Reduce(/*sendbuf=*/&l2_error_local,
                      /*recvbuf=*/&l2_error_acc,
                      /*count=*/1,
