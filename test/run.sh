@@ -3,8 +3,10 @@
 n_points=(16 32 64 128 256)
 n_cores=(1 2 4)
 
-# copy default GetPot file
-cp default.pot tmp.pot
+rm *.csv *.vtk *.png
+
+# copy GetPot file
+cp sinusoidal.pot tmp.pot
 
 # perform scalability test
 for np in ${n_points[@]}
