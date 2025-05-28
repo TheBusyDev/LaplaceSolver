@@ -24,6 +24,8 @@ main(int argc, char **argv)
   size_t n;           // number of points
   size_t max_iter;    // maximum iterations
   T      tol;         // tolerance
+  T      u0;          // initial guess
+
   // exact solution, boundary conditions and forcing term, as a string
   std::string u_expr, g_expr, f_expr;
 
@@ -34,6 +36,7 @@ main(int argc, char **argv)
                       n,
                       max_iter,
                       tol,
+                      u0,
                       u_expr,
                       g_expr,
                       f_expr,
@@ -46,7 +49,8 @@ main(int argc, char **argv)
 
   // solve laplace problem - perform the test multiple times to obtain
   // consistent timings
-  LaplaceSolver<T> ls(left, right, n, max_iter, tol, g_fun, f_fun, mpi_comm);
+  LaplaceSolver<T> ls(
+    left, right, n, max_iter, tol, u0, g_fun, f_fun, mpi_comm);
 
   const unsigned n_tests      = 10;
   double         elapsed_time = 0;

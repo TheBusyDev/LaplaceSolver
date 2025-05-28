@@ -52,6 +52,7 @@ namespace laplace
      * @param n_        The number of points for each side of the domain.
      * @param max_iter_ The maximum iterations of the Jacobi solver.
      * @param tol_      The tolerance to stop Jacobi iterations.
+     * @param u0        The uniform initial guess to initialize the solution.
      * @param g_fun     The boundary conditions, as a functor.
      * @param f_fun     The forcing term, as a functor.
      * @param mpi_comm_ MPI communicator.
@@ -63,6 +64,7 @@ namespace laplace
                   const size_t   &n_,
                   const size_t   &max_iter_,
                   const T        &tol_,
+                  const T        &u0,
                   Function       &g_fun,
                   Function       &f_fun,
                   const MPI_Comm &mpi_comm_)
@@ -72,28 +74,36 @@ namespace laplace
       , h((right_ - left_) / (n_ - 1))
       , max_iter(max_iter_)
       , tol(tol_)
-      , points(n_, n_, mpi_comm_)
-      , u(n_, n_, mpi_comm_)
-      , h_squared_f(n_, n_, mpi_comm_)
+      , points(n_, n_, {0, 0}, mpi_comm_)
+      , u(n_, n_, u0, mpi_comm_)
+      , h_squared_f(n_, n_, 0, mpi_comm_)
       , mpi_comm(mpi_comm_)
     {
       // initialize MPI variables
       MPI_Comm_size(mpi_comm, &mpi_size);
       MPI_Comm_rank(mpi_comm, &mpi_rank);
 
-      // initialize data on master rank (solution is initialized with
-      // boundary data)
+      // initialize data on master rank
       if (mpi_rank == 0)
         {
-#pragma omp parallel for firstprivate(g_fun, f_fun)
+#pragma omp parallel for firstprivate(f_fun)
           for (size_t i = 0; i < n; ++i)
             for (size_t j = 0; j < n; ++j)
               {
                 const point_type p{left + i * h, left + j * h};
                 points(i, j)      = p;
-                u(i, j)           = g_fun(p);
                 h_squared_f(i, j) = h * h * f_fun(p);
               }
+
+#pragma omp parallel for firstprivate(g_fun)
+          // initialize solution boundary entries
+          for (size_t i = 0; i < n; ++i)
+            {
+              u(i, 0)     = g_fun(points(i, 0));
+              u(0, i)     = g_fun(points(0, i));
+              u(i, n - 1) = g_fun(points(i, n - 1));
+              u(n - 1, i) = g_fun(points(n - 1, i));
+            }
         }
     }
 

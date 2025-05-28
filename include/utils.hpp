@@ -55,6 +55,7 @@ namespace laplace::utils
    * @param n        The number of points for each side of the domain.
    * @param max_iter The maximum iterations of the Jacobi solver.
    * @param tol      The tolerance to stop Jacobi iterations.
+   * @param u0       The uniform initial guess to initialize the solution.
    * @param u_expr   The exact solution, formatted as a string.
    * @param g_expr   The boundary conditions, formatted as a string.
    * @param f_expr   The forcing term, formatted as a string.
@@ -73,6 +74,7 @@ namespace laplace::utils
                size_t         &n,
                size_t         &max_iter,
                T              &tol,
+               T              &u0,
                std::string    &u_expr,
                std::string    &g_expr,
                std::string    &f_expr,
@@ -87,6 +89,7 @@ namespace laplace::utils
     n        = 11;   // number of points for each side of the domain
     max_iter = 1000; // maximum jacobi iterations
     tol      = type_traits::default_tol<T>; // tolerance
+    u0       = 0.0;                         // initial guess
 
     // exact solution, boundary conditions and forcing term
     u_expr = "sin(2 * pi * x) * sin(2 * pi * y)";
@@ -116,6 +119,7 @@ namespace laplace::utils
     n        = datafile("n", n);
     max_iter = datafile("max_iter", max_iter);
     tol      = datafile("tol", tol);
+    u0       = datafile("u0", u0);
     u_expr   = datafile("u_expr", u_expr);
     g_expr   = datafile("g_expr", g_expr);
     f_expr   = datafile("f_expr", f_expr);

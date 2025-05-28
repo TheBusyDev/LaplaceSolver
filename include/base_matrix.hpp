@@ -50,18 +50,21 @@ namespace laplace::MPI
     }
 
     /**
-     * @brief Resize the matrix.
+     * @brief Resize the matrix, filling the entries the specified value.
      *
-     * @param n_rows_ The number of rows.
-     * @param n_cols_ The number of columns.
+     * @param n_rows_       The number of rows.
+     * @param n_cols_       The number of columns.
+     * @param fill_in_value The fill-in value (0 by default).
      *
      * @note @c shrink_to_fit is called inside this method to ensure that
      * the correct amount of memory is allocated for the underlying vector.
      */
     void
-    resize(const size_t &n_rows_, const size_t &n_cols_)
+    resize(const size_t &n_rows_,
+           const size_t &n_cols_,
+           const T      &fill_in_value = T{0})
     {
-      values.resize(n_rows_ * n_cols_);
+      values.resize(n_rows_ * n_cols_, fill_in_value);
       values.shrink_to_fit();
       n_rows = n_rows_;
       n_cols = n_cols_;
