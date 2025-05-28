@@ -1,6 +1,7 @@
 #ifndef LAPLACE_LAPLACE_PAR_HPP
 #define LAPLACE_LAPLACE_PAR_HPP
 
+#include <cassert>
 #include <cmath>
 #include <concepts>
 #include <iostream>
@@ -44,6 +45,9 @@ namespace laplace
     virtual void
     solve() override
     {
+      assert("LaplacePar class is not guaranteed to work in sequential mode!" &&
+             this->mpi_size > 1);
+
 #pragma omp parallel master
       if (this->mpi_rank == 0)
         std::cout << "\nSolving Laplace problem in parallel mode, with "
@@ -61,7 +65,7 @@ namespace laplace
       if (this->mpi_rank == 0)
         std::cout << "Data scattered sucessfully!\n";
 
-      print_local_allocation(n_rows * n_cols);
+      print_allocation(n_rows * n_cols);
 
       // perform jacobi iterations
       const T h_squared     = this->h * this->h;
@@ -145,7 +149,7 @@ namespace laplace
     /// Gather and print nodes distribution (including ghost entries) among
     /// ranks.
     void
-    print_local_allocation(const size_t &n_local_points) const
+    print_allocation(const size_t &n_local_points) const
     {
       std::vector<size_t> n_points_per_rank;
       std::vector<int>    counts;

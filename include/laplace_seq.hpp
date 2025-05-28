@@ -6,6 +6,8 @@
 #include <iostream>
 #include <memory>
 
+#include <omp.h>
+
 #include "laplace_abstract.hpp"
 
 namespace laplace
@@ -13,6 +15,9 @@ namespace laplace
   /**
    * @brief This class inherits from laplace::LaplaceAbstract and overrides
    * LaplaceAbstract::solve method to solve Laplace problem sequentially.
+   *
+   * @note Number of threads is manually set to 1 to ensure sequential execution
+   * by invoking: <tt>omp_set_num_threads(1)</tt>.
    */
   template <std::floating_point T>
   class LaplaceSeq : public LaplaceAbstract<T>
@@ -27,6 +32,14 @@ namespace laplace
     solve() override
     {
       std::cout << "\nSolving Laplace problem in sequential mode...\n";
+
+      // get number of threads and set it to 1 to ensure sequential execution
+      int old_num_threads;
+
+#pragma omp parallel master
+      old_num_threads = omp_get_num_threads();
+
+      omp_set_num_threads(1);
 
       const T h_squared   = this->h * this->h;
       const T tol_squared = this->tol * this->tol;
@@ -58,6 +71,9 @@ namespace laplace
                   << " iterations!\n";
       else
         std::cout << "\nConverged in " << k << " iterations!\n";
+
+      // restore old number of threads
+      omp_set_num_threads(old_num_threads);
     }
 
     /// Clone this object and return a @c std::unique_ptr .

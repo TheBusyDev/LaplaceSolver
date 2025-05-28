@@ -5,7 +5,6 @@
 #include <memory>
 
 #include <mpi.h>
-#include <omp.h>
 
 #include "laplace_abstract.hpp"
 #include "laplace_par.hpp"
@@ -19,23 +18,20 @@ namespace laplace
    * This function returns a @c std::unique_ptr to either LaplaceSeq or
    * LaplacePar classes.
    *
-   * If the program is launched with 1 processor and 1 thread only, e.g.:
+   * If the program is launched with 1 processor only, e.g.:
    * @code
-   * export OMP_NUM_THREADS=1
-   * ./main
+   * mpirun -n 1 ./main # or, equivalently: ./main
    * @endcode
    * then this factory returns a @c std::unique_ptr to LaplaceSeq , otherwise it
    * returns a @c std::unique_ptr to LaplacePar .
-   * Indeed, you can parallelize using OpenMP only by calling:
+   * Indeed, you can parallelize with MPI+OpenMP by calling:
    * @code
-   * export OMP_NUM_THREADS=2
-   * ./main
+   * OMP_NUM_THREADS=2 mpirun -n 2 ./main
    * @endcode
-   * Finally, to get a fully parallelization with MPI+OpenMP:
-   * @code
-   * export OMP_NUM_THREADS=2
-   * mpirun -n 2 ./main
-   * @endcode
+   *
+   * @note If MPI size is 1, then the sequential class is created, which will
+   * also enforce the OpenMP threads to be equal to 1! (see LaplaceSeq class
+   * documentation for further information).
    */
   template <std::floating_point T, typename Function>
   std::unique_ptr<LaplaceAbstract<T>>
@@ -49,13 +45,10 @@ namespace laplace
                const Function &f_fun,
                const MPI_Comm &mpi_comm)
   {
-    int mpi_size, num_threads;
+    int mpi_size;
     MPI_Comm_size(mpi_comm, &mpi_size);
 
-#pragma omp parallel master
-    num_threads = omp_get_num_threads();
-
-    if (mpi_size == 1 && num_threads == 1)
+    if (mpi_size == 1)
       {
         return std::make_unique<LaplaceSeq<T>>(
           left, right, n, max_iter, tol, u0, g_fun, f_fun, mpi_comm);
