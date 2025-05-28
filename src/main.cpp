@@ -1,9 +1,11 @@
 #include <iostream>
+#include <memory>
 #include <string>
 
 #include <mpi.h>
 
-#include "laplace_solver.hpp"
+#include "laplace_abstract.hpp"
+#include "laplace_factory.hpp"
 #include "utils.hpp"
 
 int
@@ -49,7 +51,7 @@ main(int argc, char **argv)
 
   // solve laplace problem - perform the test multiple times to obtain
   // consistent timings
-  LaplaceSolver<T> ls(
+  std::unique_ptr<LaplaceAbstract<T>> laplace = laplace::make_laplace(
     left, right, n, max_iter, tol, u0, g_fun, f_fun, mpi_comm);
 
   const unsigned n_tests      = 10;
@@ -58,15 +60,15 @@ main(int argc, char **argv)
 
   for (unsigned i = 0; i < n_tests; ++i)
     {
-      LaplaceSolver<T> ls_copy = ls;
-      elapsed_time += utils::chrono([&ls_copy]() { ls_copy.solve(); });
+      auto clone = laplace->clone();
+      elapsed_time += utils::chrono([&clone]() { clone->solve(); });
     }
 
   std::cout.clear(); // restore output state
   elapsed_time /= n_tests;
 
-  ls.solve();
-  const T l2_error = ls.l2_error(u_fun);
+  laplace->solve();
+  const T l2_error = laplace->l2_error(u_fun);
 
   if (mpi_rank == 0)
     {
@@ -76,8 +78,8 @@ main(int argc, char **argv)
     }
 
   // save results
-  ls.write_csv("solution.csv");
-  ls.write_vtk("solution.vtk");
+  laplace->write_csv("solution.csv");
+  laplace->write_vtk("solution.vtk");
 
   // save performance data
   utils::write_performance(
