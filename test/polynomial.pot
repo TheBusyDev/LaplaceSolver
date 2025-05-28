@@ -16,6 +16,9 @@ max_iter = 1000
 # Tolerance on L2 norm to assess convergence (used as stopping criterion).
 tol = 1e-6
 
+# Uniform initial guess.
+u0 = 1.0
+
 # Exact solution expression.
 u_expr = '(x^2 - 1) * (y^2 - 1)'
 
