@@ -16,8 +16,8 @@
 #include <vtkStructuredPoints.h>
 #include <vtkStructuredPointsWriter.h>
 
-#include "global_matrix.hpp"
-#include "local_matrix.hpp"
+#include "matrix_global.hpp"
+#include "matrix_local.hpp"
 #include "type_traits.hpp"
 
 namespace laplace
@@ -109,7 +109,7 @@ namespace laplace
     }
 
     /// Return a constant reference to the solution.
-    const MPI::GlobalMatrix<T> &
+    const MPI::MatrixGlobal<T> &
     get_solution() const
     {
       return u;
@@ -240,8 +240,8 @@ namespace laplace
     T
     jacobi_update(const size_t             &i,
                   const size_t             &j,
-                  const MPI::BaseMatrix<T> &u_old,
-                  const MPI::BaseMatrix<T> &h_squared_f) const
+                  const MPI::MatrixBase<T> &u_old,
+                  const MPI::MatrixBase<T> &h_squared_f) const
     {
       return 0.25 * (u_old(i - 1, j) + u_old(i + 1, j) + u_old(i, j - 1) +
                      u_old(i, j + 1) + h_squared_f(i, j));
@@ -269,7 +269,7 @@ namespace laplace
       T      l2_error_squared = tol_squared + 1;
       size_t k                = 0;
 
-      MPI::GlobalMatrix<T> u_old = u;
+      MPI::MatrixGlobal<T> u_old = u;
 
       while (k < max_iter && l2_error_squared > tol_squared)
         {
@@ -310,8 +310,8 @@ namespace laplace
                   << "Scattering data among the ranks...\n";
 
       // scatter global matrix among all the ranks
-      MPI::LocalMatrix<T> u_local(mpi_comm);
-      MPI::LocalMatrix<T> h_squared_f_local(mpi_comm);
+      MPI::MatrixLocal<T> u_local(mpi_comm);
+      MPI::MatrixLocal<T> h_squared_f_local(mpi_comm);
       u.scatter(u_local);
       h_squared_f.scatter(h_squared_f_local);
       const auto &[n_rows, n_cols] = u_local.size();
@@ -327,7 +327,7 @@ namespace laplace
       bool    has_converged = false;
       size_t  k             = 0;
 
-      MPI::LocalMatrix<T> u_old = u_local;
+      MPI::MatrixLocal<T> u_old = u_local;
 
       if (mpi_rank == 0)
         std::cout << "Starting Jacobi iterations...\n";
@@ -433,12 +433,12 @@ namespace laplace
     const T tol;
 
     /// Points matrix.
-    MPI::GlobalMatrix<point_type> points;
+    MPI::MatrixGlobal<point_type> points;
     /// Solution matrix.
-    MPI::GlobalMatrix<T> u;
+    MPI::MatrixGlobal<T> u;
     /// Forcing term matrix - (h^2 * f) is precomputed to save computational
     /// resources when performing the jacobi iterations.
-    MPI::GlobalMatrix<T> h_squared_f;
+    MPI::MatrixGlobal<T> h_squared_f;
 
     /// MPI communicator.
     MPI_Comm mpi_comm;

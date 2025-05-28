@@ -1,5 +1,5 @@
-#ifndef LAPLACE_MPI_GLOBAL_MATRIX_HPP
-#define LAPLACE_MPI_GLOBAL_MATRIX_HPP
+#ifndef LAPLACE_MPI_MATRIX_GLOBAL_HPP
+#define LAPLACE_MPI_MATRIX_GLOBAL_HPP
 
 #include <algorithm>
 #include <cassert>
@@ -7,8 +7,8 @@
 
 #include <mpi.h>
 
-#include "base_matrix.hpp"
-#include "local_matrix.hpp"
+#include "matrix_base.hpp"
+#include "matrix_local.hpp"
 
 namespace laplace::MPI
 {
@@ -16,12 +16,12 @@ namespace laplace::MPI
    * @brief Global matrix class.
    *
    * This class generates a dense matrix in the master rank, which can be later
-   * scattered among all the ranks using the GlobalMatrix::scatter method.
+   * scattered among all the ranks using the MatrixGlobal::scatter method.
    * Finally, the local matrices from all the ranks can be gathered in this
-   * global matrix by invoking the GlobalMatrix::gather method.
+   * global matrix by invoking the MatrixGlobal::gather method.
    */
   template <typename T>
-  class GlobalMatrix : public BaseMatrix<T>
+  class MatrixGlobal : public MatrixBase<T>
   {
   public:
     /**
@@ -32,11 +32,11 @@ namespace laplace::MPI
      * @param fill_in_value The fill-in value.
      * @param mpi_comm_     MPI communicator.
      */
-    GlobalMatrix(const size_t   &n_rows_,
+    MatrixGlobal(const size_t   &n_rows_,
                  const size_t   &n_cols_,
                  const T        &fill_in_value,
                  const MPI_Comm &mpi_comm_)
-      : BaseMatrix<T>(mpi_comm_)
+      : MatrixBase<T>(mpi_comm_)
     {
       this->n_rows = n_rows_;
       this->n_cols = n_cols_;
@@ -74,7 +74,7 @@ namespace laplace::MPI
 
     /// Resize the local matrices and scatter entries among ranks.
     void
-    scatter(LocalMatrix<T> &m_local) const
+    scatter(MatrixLocal<T> &m_local) const
     {
       // resize local matrix
       m_local.resize(n_local_ghost_rows, this->n_cols);
@@ -96,7 +96,7 @@ namespace laplace::MPI
 
     /// Gather entries from all the ranks and free up memory in each rank.
     void
-    gather(LocalMatrix<T> &m_local)
+    gather(MatrixLocal<T> &m_local)
     {
       assert("Local and global matrix must store the same data type!" &&
              m_local.mpi_float_type == this->mpi_float_type);
@@ -123,7 +123,7 @@ namespace laplace::MPI
   protected:
     /// Set up boundary entries for first and last ranks.
     void
-    setup_boundary_entries(LocalMatrix<T> &m_local) const
+    setup_boundary_entries(MatrixLocal<T> &m_local) const
     {
       if (this->mpi_rank == 0)
         {

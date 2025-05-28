@@ -1,15 +1,15 @@
-#ifndef LAPLACE_MPI_LOCAL_MATRIX_HPP
-#define LAPLACE_MPI_LOCAL_MATRIX_HPP
+#ifndef LAPLACE_MPI_MATRIX_LOCAL_HPP
+#define LAPLACE_MPI_MATRIX_LOCAL_HPP
 
 #include <mpi.h>
 
-#include "base_matrix.hpp"
+#include "matrix_base.hpp"
 
 namespace laplace::MPI
 {
   // Forward declaration.
   template <typename T>
-  class GlobalMatrix;
+  class MatrixGlobal;
 
   /**
    * @brief Local matrix class.
@@ -18,14 +18,14 @@ namespace laplace::MPI
    * the global matrix has been scattered among all the ranks.
    *
    * @note In order to initialize the local matrix correctly, refer to
-   * GlobalMatrix::scatter method.
+   * MatrixGlobal::scatter method.
    */
   template <typename T>
-  class LocalMatrix : public BaseMatrix<T>
+  class MatrixLocal : public MatrixBase<T>
   {
   public:
     /// Use constructor from base class.
-    using BaseMatrix<T>::BaseMatrix;
+    using MatrixBase<T>::MatrixBase;
 
     /**
      * @brief Exchange ghost entries with other ranks.
@@ -76,9 +76,9 @@ namespace laplace::MPI
     }
 
   private:
-    /// Define GlobalMatrix as a friend class, needed to scatter and gather
+    /// Define MatrixGlobal as a friend class, needed to scatter and gather
     /// data among ranks.
-    friend class GlobalMatrix<T>;
+    friend class MatrixGlobal<T>;
   };
 } // namespace laplace::MPI
 

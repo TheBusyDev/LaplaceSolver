@@ -1,5 +1,5 @@
-#ifndef LAPLACE_MPI_BASE_MATRIX_HPP
-#define LAPLACE_MPI_BASE_MATRIX_HPP
+#ifndef LAPLACE_MPI_MATRIX_BASE_HPP
+#define LAPLACE_MPI_MATRIX_BASE_HPP
 
 #include <cassert>
 #include <type_traits>
@@ -13,7 +13,7 @@
 namespace laplace::MPI
 {
   /**
-   * @brief Base matrix class.
+   * @brief Matrix base class.
    *
    * @tparam T The data type to be stored inside the matrix.
    *
@@ -21,7 +21,7 @@ namespace laplace::MPI
    * (with row-major ordering) through the @c operator() .
    */
   template <typename T>
-  class BaseMatrix
+  class MatrixBase
   {
   public:
     /**
@@ -29,7 +29,7 @@ namespace laplace::MPI
      *
      * @param mpi_comm_ MPI communicator.
      */
-    BaseMatrix(const MPI_Comm &mpi_comm_)
+    MatrixBase(const MPI_Comm &mpi_comm_)
       : n_rows(0)
       , n_cols(0)
       , mpi_comm(mpi_comm_)
@@ -40,7 +40,7 @@ namespace laplace::MPI
     }
 
     /// Virtual destructor.
-    virtual ~BaseMatrix() = default;
+    virtual ~MatrixBase() = default;
 
     /// Return matrix size as a @c std::pair .
     std::pair<size_t, size_t>
@@ -116,12 +116,12 @@ namespace laplace::MPI
       T diff;    // difference
       T acc = 0; // accumulator
 
-      if constexpr (std::is_base_of_v<BaseMatrix<T>, Function>)
+      if constexpr (std::is_base_of_v<MatrixBase<T>, Function>)
         {
           assert(
             "2 matrices must have the same size to compute L2 error norm" &&
             this->size() == other.size());
-          // BaseMatrix and derived classes are thread-safe,
+          // MatrixBase and derived classes are thread-safe,
           // so no private copy is needed
 #pragma omp parallel for private(diff) reduction(+ : acc)
           for (size_t i = 0; i < n_rows; ++i)
