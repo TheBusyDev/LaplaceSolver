@@ -44,8 +44,11 @@ namespace laplace
     virtual void
     solve() override
     {
+#pragma omp parallel master
       if (this->mpi_rank == 0)
-        std::cout << "\nSolving Laplace problem in parallel mode...\n"
+        std::cout << "\nSolving Laplace problem in parallel mode, with "
+                  << this->mpi_size << " ranks and " << omp_get_num_threads()
+                  << " threads...\n"
                   << "Scattering data among the ranks...\n";
 
       // scatter global matrix among all the ranks

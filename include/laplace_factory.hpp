@@ -4,6 +4,7 @@
 #include <concepts>
 #include <memory>
 
+#include <mpi.h>
 #include <omp.h>
 
 #include "laplace_abstract.hpp"
@@ -48,10 +49,13 @@ namespace laplace
                const Function &f_fun,
                const MPI_Comm &mpi_comm)
   {
-    int mpi_size;
+    int mpi_size, num_threads;
     MPI_Comm_size(mpi_comm, &mpi_size);
 
-    if (mpi_size == 1 && omp_get_num_threads() == 1)
+#pragma omp parallel master
+    num_threads = omp_get_num_threads();
+
+    if (mpi_size == 1 && num_threads == 1)
       {
         return std::make_unique<LaplaceSeq<T>>(
           left, right, n, max_iter, tol, u0, g_fun, f_fun, mpi_comm);
