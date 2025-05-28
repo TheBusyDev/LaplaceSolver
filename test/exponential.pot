@@ -1,28 +1,29 @@
-# File with default parameters.
+# Solve Laplace problem with exponential exact solution.
+# The domain is a 2D square (-1, +1)^2.
 
 # Left side of square domain.
-left = 0.0
+left = -1.0
 
 # Right side of square domain.
 right = 1.0
 
 # Number of points for each side of the domain.
-n = 11
+n = 16
 
 # Maximum jacobi iterations.
-max_iter = 100000
+max_iter = 2000
 
 # Tolerance on L2 norm to assess convergence (used as stopping criterion).
 tol = 1e-12
 
 # Uniform initial guess.
-u0 = 0.0
+u0 = 1.0
 
 # Exact solution expression.
-u_expr = 'sin(2 * pi * x) * sin(2 * pi * y)'
+u_expr = 'exp(x + y)'
 
 # Boundary conditions expression.
-g_expr = '0'
+g_expr = 'exp(x + y)'
 
 # Forcing term expression.
-f_expr = '8 * pi * pi * sin(2 * pi * x) * sin(2 * pi *y)'
+f_expr = '-2 * exp(x + y)'
