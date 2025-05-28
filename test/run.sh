@@ -3,9 +3,6 @@
 n_points=(16 32 64 128 256)
 n_cores=(1 2 4)
 
-# clean up old results
-rm **/*.{csv,vtk}
-
 # copy default GetPot file
 cp default.pot tmp.pot
 
