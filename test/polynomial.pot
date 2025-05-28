@@ -1,4 +1,4 @@
-# Solve Laplace problem with polynomial as exact solution.
+# Solve Laplace problem with polynomial exact solution.
 # The domain is a 2D square (-1, +1)^2.
 
 # Left side of square domain.

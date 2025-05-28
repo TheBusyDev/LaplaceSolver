@@ -207,31 +207,30 @@ namespace laplace::utils
     }
 
     /// Return expression evaluated at point {x,y}.
-    mu::value_type
-    operator()(const mu::value_type &x_, const mu::value_type &y_)
+    template <std::floating_point T>
+    T
+    operator()(const T &x_, const T &y_)
     {
-      x = x_;
-      y = y_;
+      x = static_cast<mu::value_type>(x_);
+      y = static_cast<mu::value_type>(y_);
 
       try
         {
-          return parser.Eval();
+          return static_cast<T>(parser.Eval());
         }
       catch (const mu::Parser::exception_type &e)
         {
           std::cerr << e.GetMsg() << std::endl;
-          return type_traits::nan<mu::value_type>;
+          return type_traits::nan<T>;
         }
     }
 
-    /// Return expression evaluated at point p (point components are casted
-    /// into @c mu::value_type before evaluation).
+    /// Return expression evaluated at point p.
     template <std::floating_point T>
-    mu::value_type
+    T
     operator()(const type_traits::point_type<T> &p)
     {
-      return (*this)(static_cast<mu::value_type>(p[0]),
-                     static_cast<mu::value_type>(p[1]));
+      return (*this)(p[0], p[1]);
     }
 
   private:
