@@ -36,11 +36,11 @@ namespace laplace::utils
     using microsec   = microseconds;
 
     // invoke fun and measure timing
-    time_point start_time = clock::now();
+    const time_point start_time = clock::now();
     fun(std::forward<Args>(args)...);
-    time_point end_time = clock::now();
+    const time_point end_time = clock::now();
     // convert into microseconds
-    auto elapsed_time = duration_cast<microsec>(end_time - start_time);
+    const auto elapsed_time = duration_cast<microsec>(end_time - start_time);
     return elapsed_time.count();
   }
 

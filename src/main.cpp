@@ -14,7 +14,7 @@ main(int argc, char **argv)
 
   // initialize MPI and define the communicator
   MPI_Init(&argc, &argv);
-  const MPI_Comm mpi_comm = MPI_COMM_WORLD;
+  MPI_Comm mpi_comm = MPI_COMM_WORLD;
 
   int mpi_rank;
   MPI_Comm_rank(mpi_comm, &mpi_rank);
@@ -44,11 +44,25 @@ main(int argc, char **argv)
   utils::MuParserFun g_fun(g_expr);
   utils::MuParserFun f_fun(f_expr);
 
-  // solve laplace problem and take timings
+  // solve laplace problem - perform the test multiple times to obtain
+  // consistent timings
   LaplaceSolver<T> ls(left, right, n, max_iter, tol, g_fun, f_fun, mpi_comm);
 
-  const double elapsed_time = utils::chrono([&ls]() { ls.solve(); });
-  const T      l2_error     = ls.compute_l2_error(u_fun);
+  const unsigned n_tests      = 10;
+  double         elapsed_time = 0;
+  std::cout.setstate(std::ios::badbit); // suppress output
+
+  for (unsigned i = 0; i < n_tests; ++i)
+    {
+      LaplaceSolver<T> ls_copy = ls;
+      elapsed_time += utils::chrono([&ls_copy]() { ls_copy.solve(); });
+    }
+
+  std::cout.clear(); // restore output state
+  elapsed_time /= n_tests;
+
+  ls.solve();
+  const T l2_error = ls.compute_l2_error(u_fun);
 
   if (mpi_rank == 0)
     {

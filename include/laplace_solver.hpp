@@ -423,7 +423,7 @@ namespace laplace
     MPI::GlobalMatrix<T> h_squared_f;
 
     /// MPI communicator.
-    const MPI_Comm mpi_comm;
+    MPI_Comm mpi_comm;
     /// Number of total processes.
     int mpi_size;
     /// Rank number of the current process.
