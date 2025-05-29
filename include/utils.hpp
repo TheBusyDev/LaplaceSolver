@@ -144,7 +144,7 @@ namespace laplace::utils
     int mpi_rank;
     MPI_Comm_rank(mpi_comm, &mpi_rank);
 
-    // parse data from file
+    // check if user-defined file exists
     GetPot            command_line(argc, argv);
     const std::string filename = command_line.follow("", 2, "-f", "--file");
 
@@ -161,11 +161,11 @@ namespace laplace::utils
         return;
       }
 
-
     // exact solution, boundary conditions and forcing term, formatted as
     // strings
     std::string u_expr = "", g_expr = "", f_expr = "";
 
+    // parse user-defined parameters from GetPot file
     GetPot datafile(filename);
     params.left     = datafile("left", params.left);
     params.right    = datafile("right", params.right);
@@ -177,6 +177,7 @@ namespace laplace::utils
     g_expr          = datafile("g_expr", g_expr);
     f_expr          = datafile("f_expr", f_expr);
 
+    // initialize MuParserFun expressions
     if (!u_expr.empty())
       params.u_fun = MuParserFun<T>(u_expr);
 
@@ -225,7 +226,6 @@ namespace laplace::utils
           filename += ".csv";
 
         std::cout << "Writing performance data to " << filename << "...\n";
-
         const bool    is_new_file = !std::filesystem::exists(filename);
         std::ofstream ofs(filename, std::ios_base::app);
 
@@ -235,13 +235,13 @@ namespace laplace::utils
             return;
           }
 
-        // print header
+        // write out header if the file did not exist before
         if (is_new_file)
           ofs
             << "\"n_cores\", \"n_threads\", \"n_points\", \"time[microsec]\", "
                "\"L2_error_norm\"\n";
 
-        // print performance information
+        // write out performance information
         ofs << mpi_size << ", " << num_threads << ", " << n << ", "
             << elapsed_time << ", " << l2_error << "\n";
 
