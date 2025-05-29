@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -30,8 +31,14 @@ main(int argc, char **argv)
     laplace::make_laplace(params, mpi_comm);
 
   // solve laplace problem multiple times to obtain consistent timings
-  const unsigned n_tests      = 10;
-  double         elapsed_time = 0;
+  // (number of tests is reduced as params.n increases)
+  unsigned n_tests    = 500'000u / (params.n * params.n);
+  n_tests             = std::max(n_tests, 1u); // keep at least 1 test!
+  double elapsed_time = 0;
+
+  if (mpi_rank == 0)
+    std::cout << "Starting " << n_tests << " tests on Laplace solver...\n";
+
   std::cout.setstate(std::ios::badbit); // suppress output
 
   for (unsigned i = 0; i < n_tests; ++i)
