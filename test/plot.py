@@ -35,6 +35,9 @@ n_grid_tests = n_grid_tests[0]
 l2_errors = l2_errors[n_cores == 1]
 
 # plot and save grid convergence
+xticks  = n_points
+xlabels = [f"{npt:.0f}" for npt in n_points]
+
 plt.figure()
 
 plt.loglog(n_points, l2_errors, '--o', label="L2 error norm")
@@ -42,7 +45,8 @@ plt.loglog(n_points, n_points**-1.0, '-', label=r"$n^{-1}$")
 plt.loglog(n_points, n_points**-1.5, '-', label=r"$n^{-\frac{3}{2}}$")
 plt.loglog(n_points, n_points**-2.0, '-', label=r"$n^{-2}$")
 
-plt.title("Grid convergence in L2 error norm")
+plt.title("Grid convergence in L2 error norm (log-log scale)")
+plt.xticks(xticks, xlabels)
 plt.xlabel("Number of points for each side of the domain ($n$)")
 plt.grid(which="both", ls="-")
 plt.legend()
@@ -110,8 +114,8 @@ plt.legend()
 plt.savefig(os.path.join(data_dir, "efficiency.png"))
 plt.close()
 
-# load solution for 512 points and 4 cores x 2 threads
-sol_filename = os.path.join(data_dir, "512points", "4cores", "solution.csv")
+# load solution for 128 points and 4 cores x 2 threads
+sol_filename = os.path.join(data_dir, "128points", "4cores", "solution.csv")
 
 if not os.path.isfile(sol_filename):
   print(f"ERROR: {sol_filename} not found!")
@@ -125,7 +129,7 @@ else:
   plt.figure()
   plt.tripcolor(point_x, point_y, solution, cmap='turbo', vmin=-1.0, vmax=+1.0)
   plt.colorbar()
-  plt.title("Solution with $n=512$ and 4 cores x 2 threads")
+  plt.title("Solution with $n=128$ and 4 cores x 2 threads")
   plt.xlabel("x")
   plt.ylabel("y")
   plt.axis("equal")
