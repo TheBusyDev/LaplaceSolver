@@ -21,38 +21,14 @@ main(int argc, char **argv)
   int mpi_rank;
   MPI_Comm_rank(mpi_comm, &mpi_rank);
 
-  // parse parameters
-  T      left, right; // square domain extrema
-  size_t n;           // number of points
-  size_t max_iter;    // maximum iterations
-  T      tol;         // tolerance
-  T      u0;          // initial guess
-
-  // exact solution, boundary conditions and forcing term, as a string
-  std::string u_expr, g_expr, f_expr;
-
-  utils::parse_params(argc,
-                      argv,
-                      left,
-                      right,
-                      n,
-                      max_iter,
-                      tol,
-                      u0,
-                      u_expr,
-                      g_expr,
-                      f_expr,
-                      mpi_comm);
-
-  // initialize muParser functions
-  utils::MuParserFun u_fun(u_expr);
-  utils::MuParserFun g_fun(g_expr);
-  utils::MuParserFun f_fun(f_expr);
+  // parse user-defined parameters
+  LaplaceParams<T> params;
+  utils::parse_params(argc, argv, params, mpi_comm);
 
   // solve laplace problem - perform the test multiple times to obtain
   // consistent timings
-  std::unique_ptr<LaplaceAbstract<T>> laplace = laplace::make_laplace(
-    left, right, n, max_iter, tol, u0, g_fun, f_fun, mpi_comm);
+  std::unique_ptr<LaplaceAbstract<T>> laplace =
+    laplace::make_laplace(params, mpi_comm);
 
   const unsigned n_tests      = 10;
   double         elapsed_time = 0;
@@ -68,7 +44,7 @@ main(int argc, char **argv)
   elapsed_time /= n_tests;
 
   laplace->solve();
-  const T l2_error = laplace->l2_error(u_fun);
+  const T l2_error = laplace->l2_error(params.u_fun);
 
   if (mpi_rank == 0)
     {
@@ -83,7 +59,7 @@ main(int argc, char **argv)
 
   // save performance data
   utils::write_performance(
-    "performance.csv", n, elapsed_time, l2_error, mpi_comm);
+    "performance.csv", params.n, elapsed_time, l2_error, mpi_comm);
 
   // finalize MPI
   MPI_Finalize();

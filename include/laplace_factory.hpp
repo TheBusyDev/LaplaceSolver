@@ -15,6 +15,9 @@ namespace laplace
   /**
    * @brief Laplace solver class factory.
    *
+   * @param params   Laplace solver parameters.
+   * @param mpi_comm MPI communicator.
+   *
    * This function returns a @c std::unique_ptr to either LaplaceSeq or
    * LaplacePar classes.
    *
@@ -33,30 +36,20 @@ namespace laplace
    * also enforce the OpenMP threads to be equal to 1! (see LaplaceSeq class
    * documentation for further information).
    */
-  template <std::floating_point T, typename Function>
+  template <std::floating_point T>
   std::unique_ptr<LaplaceAbstract<T>>
-  make_laplace(const T        &left,
-               const T        &right,
-               const size_t   &n,
-               const size_t   &max_iter,
-               const T        &tol,
-               const T        &u0,
-               const Function &g_fun,
-               const Function &f_fun,
-               const MPI_Comm &mpi_comm)
+  make_laplace(const LaplaceParams<T> &params, const MPI_Comm &mpi_comm)
   {
     int mpi_size;
     MPI_Comm_size(mpi_comm, &mpi_size);
 
     if (mpi_size == 1)
       {
-        return std::make_unique<LaplaceSeq<T>>(
-          left, right, n, max_iter, tol, u0, g_fun, f_fun, mpi_comm);
+        return std::make_unique<LaplaceSeq<T>>(params, mpi_comm);
       }
     else
       {
-        return std::make_unique<LaplacePar<T>>(
-          left, right, n, max_iter, tol, u0, g_fun, f_fun, mpi_comm);
+        return std::make_unique<LaplacePar<T>>(params, mpi_comm);
       }
   }
 } // namespace laplace

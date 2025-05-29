@@ -3,7 +3,9 @@
 
 #include <array>
 #include <concepts>
+#include <functional>
 #include <limits>
+#include <numbers>
 #include <type_traits>
 
 #include <mpi.h>
@@ -21,6 +23,11 @@ namespace laplace::type_traits
   /// @brief @c nan value for the selected type.
   template <std::floating_point T>
   constexpr T nan = std::numeric_limits<T>::quiet_NaN();
+
+
+  /// @brief @c pi (as @c constexpr ).
+  template <std::floating_point T>
+  constexpr T pi = std::numbers::pi_v<T>;
 
 
   /// @brief MPI floating point type to send data among ranks.
@@ -76,12 +83,17 @@ namespace laplace::type_traits
   using vtk_array_t = vtk_array<T>::type;
 
 
-  /// @brief Type used to define 2D mesh points.
+  /// @brief Type used to declare 2D mesh points.
   template <std::floating_point T>
   using point_type = std::array<T, 2>;
 
 
-  /// @brief Concept to check functions used to manipulate 2D mesh points.
+  /// @brief Type used to declare functions manipulating 2D mesh points.
+  template <std::floating_point T>
+  using point_function_t = std::function<T(const point_type<T> &)>;
+
+
+  /// @brief Concept to check functions manipulating 2D mesh points.
   template <typename Function, typename T>
   concept is_point_function =
     std::is_floating_point_v<T> &&
@@ -89,7 +101,7 @@ namespace laplace::type_traits
                         T>;
 
 
-  /// @brief Concept to check functions used to manipulate 2D mesh points by index.
+  /// @brief Concept to check functions manipulating 2D mesh points by index.
   template <typename Function, typename T>
   concept is_index_function =
     std::is_floating_point_v<T> &&

@@ -1,6 +1,7 @@
 #ifndef LAPLACE_LAPLACE_ABSTRACT_HPP
 #define LAPLACE_LAPLACE_ABSTRACT_HPP
 
+#include <cmath>
 #include <concepts>
 #include <fstream>
 #include <iostream>
@@ -21,6 +22,48 @@
 namespace laplace
 {
   /**
+   * @brief Laplace parameters struct.
+   *
+   * This struct defines the parameters to be passed to LaplaceAbstract
+   * constructor. These parameters are initialized with default values, however
+   * they can be overwritten to customize the Laplace solver.
+   */
+  template <std::floating_point T>
+  struct LaplaceParams
+  {
+    /// Type used to declare 2D mesh points.
+    using point_type = type_traits::point_type<T>;
+    /// Type used to declare functions manipulating 2D mesh points.
+    using point_function_t = type_traits::point_function_t<T>;
+    /// Pi.
+    static constexpr T pi = type_traits::pi<T>;
+
+    /// The left side of the square domain.
+    T left = 0.0;
+    /// The right side of the square domain.
+    T right = 1.0;
+    /// The number of points for each side of the domain.
+    size_t n = 11;
+    /// The maximum iterations of the Jacobi solver.
+    size_t max_iter = 1000;
+    /// The tolerance to stop Jacobi iterations.
+    T tol = type_traits::default_tol<T>;
+    /// The uniform initial guess to initialize the solution.
+    T u0 = 0.0;
+
+    /// The exact solution, as a functor.
+    point_function_t u_fun = [](const point_type &p) {
+      return sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
+    };
+    /// The boundary conditions, as a functor.
+    point_function_t g_fun = [](const point_type & /*p*/) { return 0.0; };
+    /// The forcing term, as a functor.
+    point_function_t f_fun = [](const point_type &p) {
+      return 8 * pi * pi * sin(2 * pi * p[0]) * sin(2 * pi * p[1]);
+    };
+  };
+
+  /**
    * @brief Laplace solver abstract class.
    *
    * This class set up and solve a Laplace problem using Jacobi method on a
@@ -31,7 +74,7 @@ namespace laplace
   class LaplaceAbstract
   {
   public:
-    /// Type used to define 2D mesh points.
+    /// Type used to declare 2D mesh points.
     using point_type = type_traits::point_type<T>;
 
     /**
@@ -96,6 +139,19 @@ namespace laplace
             }
         }
     }
+
+    /// Constructor, with LaplaceParams as input argument.
+    LaplaceAbstract(const LaplaceParams<T> &params, const MPI_Comm &mpi_comm)
+      : LaplaceAbstract(params.left,
+                        params.right,
+                        params.n,
+                        params.max_iter,
+                        params.tol,
+                        params.u0,
+                        params.g_fun,
+                        params.f_fun,
+                        mpi_comm)
+    {}
 
     /// Return a constant reference to the solution.
     const MPI::MatrixGlobal<T> &
