@@ -139,7 +139,7 @@ namespace laplace::MPI
     T
     frob_error(const Function &other) const
     {
-      return sqrt(frob_error_squared(other));
+      return std::sqrt(frob_error_squared(other));
     }
 
   protected:

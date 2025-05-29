@@ -129,7 +129,7 @@ namespace laplace
 
 #ifndef NDEBUG
         // gather and print convergence status
-        const T l2_error_local = sqrt(l2_error_squared);
+        const T l2_error_local = std::sqrt(l2_error_squared);
         T       l2_error_acc   = 0; // accumulator
         MPI_Reduce(/*sendbuf=*/&l2_error_local,
                    /*recvbuf=*/&l2_error_acc,

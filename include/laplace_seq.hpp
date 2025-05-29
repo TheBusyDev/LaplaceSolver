@@ -82,7 +82,7 @@ namespace laplace
         l2_error_squared = h_squared * this->u.frob_error_squared(u_old);
 #ifndef NDEBUG
         std::cout << "Iteration " << k
-                  << ", L2 error norm: " << sqrt(l2_error_squared) << "\n";
+                  << ", L2 error norm: " << std::sqrt(l2_error_squared) << "\n";
 #endif
         ++k;
       }
