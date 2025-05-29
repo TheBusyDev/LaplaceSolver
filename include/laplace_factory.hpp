@@ -33,8 +33,8 @@ namespace laplace
    * @endcode
    *
    * @note If MPI size is 1, then the sequential class is created, which will
-   * also enforce the OpenMP threads to be equal to 1! (see LaplaceSeq class
-   * documentation for further information).
+   * also enforce the number of OpenMP threads to be equal to 1! (see LaplaceSeq
+   * class documentation for further information).
    */
   template <std::floating_point T>
   std::unique_ptr<LaplaceAbstract<T>>
