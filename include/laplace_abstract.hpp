@@ -100,45 +100,7 @@ namespace laplace
                     const T        &u0,
                     const Function &g_fun,
                     const Function &f_fun,
-                    const MPI_Comm &mpi_comm_)
-      : left(left_)
-      , right(right_)
-      , n(n_)
-      , h((right_ - left_) / (n_ - 1))
-      , max_iter(max_iter_)
-      , tol(tol_)
-      , points(n_, n_, {0, 0}, mpi_comm_)
-      , u(n_, n_, u0, mpi_comm_)
-      , h_squared_f(n_, n_, 0, mpi_comm_)
-      , mpi_comm(mpi_comm_)
-    {
-      // initialize MPI variables
-      MPI_Comm_size(mpi_comm, &mpi_size);
-      MPI_Comm_rank(mpi_comm, &mpi_rank);
-
-      // initialize data on master rank
-      if (mpi_rank == 0)
-        {
-#pragma omp parallel for firstprivate(f_fun)
-          for (size_t i = 0; i < n; ++i)
-            for (size_t j = 0; j < n; ++j)
-              {
-                const point_type p{left + i * h, left + j * h};
-                points(i, j)      = p;
-                h_squared_f(i, j) = h * h * f_fun(p);
-              }
-
-#pragma omp parallel for firstprivate(g_fun)
-          // initialize solution boundary entries
-          for (size_t i = 0; i < n; ++i)
-            {
-              u(i, 0)     = g_fun(points(i, 0));
-              u(0, i)     = g_fun(points(0, i));
-              u(i, n - 1) = g_fun(points(i, n - 1));
-              u(n - 1, i) = g_fun(points(n - 1, i));
-            }
-        }
-    }
+                    const MPI_Comm &mpi_comm_);
 
     /// Constructor, with LaplaceParams as input argument.
     LaplaceAbstract(const LaplaceParams<T> &params, const MPI_Comm &mpi_comm)
@@ -152,13 +114,6 @@ namespace laplace
                         params.f_fun,
                         mpi_comm)
     {}
-
-    /// Return a constant reference to the solution.
-    const MPI::MatrixGlobal<T> &
-    get_solution() const
-    {
-      return u;
-    }
 
     /**
      * @brief Solve Laplace problem using Jacobi iterations.
@@ -180,93 +135,21 @@ namespace laplace
     template <typename Function>
       requires type_traits::is_point_function<Function, T>
     T
-    l2_error(const Function &u_ex) const
-    {
-      if (mpi_rank == 0)
-        {
-          auto u_ex_pt = [&, u_ex](const size_t &i, const size_t &j) {
-            return u_ex(points(i, j));
-          };
-
-          return h * u.frob_error(u_ex_pt);
-        }
-      else
-        {
-          return type_traits::nan<T>;
-        }
-    }
+    l2_error(const Function &u_ex) const;
 
     /// Write mesh and solution to csv file.
     void
-    write_csv(std::string filename) const
-    {
-      if (mpi_rank == 0)
-        {
-          if (!filename.ends_with(".csv"))
-            filename += ".csv";
-
-          std::cout << "Writing solution to " << filename << "...\n";
-          std::ofstream ofs(filename);
-
-          if (!ofs)
-            {
-              std::cerr << "ERROR: cannot open " << filename << "!\n";
-              return;
-            }
-
-          ofs << "\"point_x\", \"point_y\", \"solution\"\n";
-
-          for (size_t i = 0; i < n; ++i)
-            for (size_t j = 0; j < n; ++j)
-              {
-                const point_type &p = points(i, j);
-                ofs << p[0] << ", " << p[1] << ", " << u(i, j) << "\n";
-              }
-
-          ofs.close();
-        }
-    }
+    write_csv(std::string filename) const;
 
     /// Write mesh (as @c vtkStructuredPoints ) and solution to vtk file.
     void
-    write_vtk(std::string filename) const
+    write_vtk(std::string filename) const;
+
+    /// Return a constant reference to the solution.
+    const MPI::MatrixGlobal<T> &
+    get_solution() const
     {
-      if (mpi_rank == 0)
-        {
-          if (!filename.ends_with(".vtk"))
-            filename += ".vtk";
-
-          std::cout << "Writing solution to " << filename << "...\n";
-
-          // create structured points dataset
-          vtkNew<vtkStructuredPoints> grid;
-          grid->SetDimensions(n, n, 1);
-          grid->SetOrigin(left, left, left);
-          grid->SetSpacing(h, h, 0);
-
-          // insert solution to grid
-          vtkNew<type_traits::vtk_array_t<T>> scalars;
-          scalars->SetName("solution");
-          scalars->SetNumberOfComponents(1);
-          scalars->SetNumberOfTuples(n * n);
-
-          for (size_t i = 0; i < n; ++i)
-            for (size_t j = 0; j < n; ++j)
-              {
-                // vtk files are arranged in column-major fashion
-                const vtkIdType idx = j * n + i;
-                scalars->InsertValue(idx, u(i, j));
-              }
-
-          grid->GetPointData()->SetScalars(scalars);
-
-          // write grid to file
-          vtkNew<vtkStructuredPointsWriter> writer;
-          writer->SetFileName(filename.c_str());
-          writer->SetInputData(grid);
-          writer->SetFileTypeToBinary();
-          writer->Write();
-        }
+      return u;
     }
 
   protected:
@@ -307,6 +190,166 @@ namespace laplace
     /// Rank number of the current process.
     int mpi_rank;
   };
+
+
+  /* --------------------------------------------------------------- *
+   * --------------------------------------------------------------- *
+   * ----------------------- IMPLEMENTATIONS ----------------------- *
+   * --------------------------------------------------------------- *
+   * --------------------------------------------------------------- */
+
+
+  template <std::floating_point T>
+  template <typename Function>
+    requires type_traits::is_point_function<Function, T>
+  LaplaceAbstract<T>::LaplaceAbstract(const T        &left_,
+                                      const T        &right_,
+                                      const size_t   &n_,
+                                      const size_t   &max_iter_,
+                                      const T        &tol_,
+                                      const T        &u0,
+                                      const Function &g_fun,
+                                      const Function &f_fun,
+                                      const MPI_Comm &mpi_comm_)
+    : left(left_)
+    , right(right_)
+    , n(n_)
+    , h((right_ - left_) / (n_ - 1))
+    , max_iter(max_iter_)
+    , tol(tol_)
+    , points(n_, n_, {0, 0}, mpi_comm_)
+    , u(n_, n_, u0, mpi_comm_)
+    , h_squared_f(n_, n_, 0, mpi_comm_)
+    , mpi_comm(mpi_comm_)
+  {
+    // initialize MPI variables
+    MPI_Comm_size(mpi_comm, &mpi_size);
+    MPI_Comm_rank(mpi_comm, &mpi_rank);
+
+    // initialize data on master rank
+    if (mpi_rank == 0)
+      {
+#pragma omp parallel for firstprivate(f_fun)
+        // initialize point and forcing term matrices
+        for (size_t i = 0; i < n; ++i)
+          for (size_t j = 0; j < n; ++j)
+            {
+              const point_type p{left + i * h, left + j * h};
+              points(i, j)      = p;
+              h_squared_f(i, j) = h * h * f_fun(p);
+            }
+
+#pragma omp parallel for firstprivate(g_fun)
+        // initialize solution boundary entries
+        for (size_t i = 0; i < n; ++i)
+          {
+            u(i, 0)     = g_fun(points(i, 0));
+            u(0, i)     = g_fun(points(0, i));
+            u(i, n - 1) = g_fun(points(i, n - 1));
+            u(n - 1, i) = g_fun(points(n - 1, i));
+          }
+      }
+  }
+
+
+  template <std::floating_point T>
+  template <typename Function>
+    requires type_traits::is_point_function<Function, T>
+  T
+  LaplaceAbstract<T>::l2_error(const Function &u_ex) const
+  {
+    if (mpi_rank == 0)
+      {
+        auto u_ex_pt = [&, u_ex](const size_t &i, const size_t &j) {
+          return u_ex(points(i, j));
+        };
+
+        // compute L2 error norm as: Frobenius error * mesh spacing
+        return h * u.frob_error(u_ex_pt);
+      }
+    else
+      {
+        // return nan in non-master ranks
+        return type_traits::nan<T>;
+      }
+  }
+
+
+  template <std::floating_point T>
+  void
+  LaplaceAbstract<T>::write_csv(std::string filename) const
+  {
+    if (mpi_rank == 0)
+      {
+        if (!filename.ends_with(".csv"))
+          filename += ".csv";
+
+        std::cout << "Writing solution to " << filename << "...\n";
+        std::ofstream ofs(filename);
+
+        if (!ofs)
+          {
+            std::cerr << "ERROR: cannot open " << filename << "!\n";
+            return;
+          }
+
+        // write out header
+        ofs << "\"point_x\", \"point_y\", \"solution\"\n";
+
+        // write out point coordinates and solution
+        for (size_t i = 0; i < n; ++i)
+          for (size_t j = 0; j < n; ++j)
+            {
+              const point_type &p = points(i, j);
+              ofs << p[0] << ", " << p[1] << ", " << u(i, j) << "\n";
+            }
+
+        ofs.close();
+      }
+  }
+
+
+  template <std::floating_point T>
+  void
+  LaplaceAbstract<T>::write_vtk(std::string filename) const
+  {
+    if (mpi_rank == 0)
+      {
+        if (!filename.ends_with(".vtk"))
+          filename += ".vtk";
+
+        std::cout << "Writing solution to " << filename << "...\n";
+
+        // create structured points dataset
+        vtkNew<vtkStructuredPoints> grid;
+        grid->SetDimensions(n, n, 1);
+        grid->SetOrigin(left, left, left);
+        grid->SetSpacing(h, h, 0);
+
+        // insert solution to grid
+        vtkNew<type_traits::vtk_array_t<T>> scalars;
+        scalars->SetName("solution");
+        scalars->SetNumberOfComponents(1);
+        scalars->SetNumberOfTuples(n * n);
+
+        for (size_t i = 0; i < n; ++i)
+          for (size_t j = 0; j < n; ++j)
+            {
+              // vtk files are arranged in column-major fashion
+              const vtkIdType idx = j * n + i;
+              scalars->InsertValue(idx, u(i, j));
+            }
+
+        grid->GetPointData()->SetScalars(scalars);
+
+        // write grid to file
+        vtkNew<vtkStructuredPointsWriter> writer;
+        writer->SetFileName(filename.c_str());
+        writer->SetInputData(grid);
+        writer->SetFileTypeToBinary();
+        writer->Write();
+      }
+  }
 } // namespace laplace
 
 #endif

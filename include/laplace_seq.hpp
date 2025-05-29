@@ -29,52 +29,7 @@ namespace laplace
     /// Solve Laplace problem sequentially using Jacobi method (override of
     /// LaplaceAbstract::solve ).
     virtual void
-    solve() override
-    {
-      std::cout << "\nSolving Laplace problem in sequential mode...\n";
-
-      // get number of threads and set it to 1 to ensure sequential execution
-      int old_num_threads;
-
-#pragma omp parallel master
-      old_num_threads = omp_get_num_threads();
-
-      omp_set_num_threads(1);
-
-      const T h_squared   = this->h * this->h;
-      const T tol_squared = this->tol * this->tol;
-
-      T      l2_error_squared = tol_squared + 1;
-      size_t k                = 0;
-
-      MPI::MatrixGlobal<T> u_old = this->u;
-
-      while (k < this->max_iter && l2_error_squared > tol_squared)
-        {
-          u_old = this->u;
-
-          for (size_t i = 1; i < this->n - 1; ++i)
-            for (size_t j = 1; j < this->n - 1; ++j)
-              this->u(i, j) =
-                this->jacobi_update(i, j, u_old, this->h_squared_f);
-
-          l2_error_squared = h_squared * this->u.frob_error_squared(u_old);
-#ifndef NDEBUG
-          std::cout << "Iteration " << k
-                    << ", L2 error norm: " << sqrt(l2_error_squared) << "\n";
-#endif
-          ++k;
-        }
-
-      if (k == this->max_iter)
-        std::cerr << "\nERROR: Jacobi method did not converge in " << k
-                  << " iterations!\n";
-      else
-        std::cout << "\nConverged in " << k << " iterations!\n";
-
-      // restore old number of threads
-      omp_set_num_threads(old_num_threads);
-    }
+    solve() override;
 
     /// Clone this object and return a @c std::unique_ptr .
     virtual std::unique_ptr<LaplaceAbstract<T>>
@@ -83,6 +38,63 @@ namespace laplace
       return std::make_unique<LaplaceSeq<T>>(*this);
     }
   };
+
+
+  /* --------------------------------------------------------------- *
+   * --------------------------------------------------------------- *
+   * ----------------------- IMPLEMENTATIONS ----------------------- *
+   * --------------------------------------------------------------- *
+   * --------------------------------------------------------------- */
+
+
+  template <std::floating_point T>
+  void
+  LaplaceSeq<T>::solve()
+  {
+    std::cout << "\nSolving Laplace problem in sequential mode...\n";
+
+    // get number of threads and set it to 1 to ensure sequential execution
+    int old_num_threads;
+
+#pragma omp parallel master
+    old_num_threads = omp_get_num_threads();
+
+    omp_set_num_threads(1);
+
+    // perform jacobi iterations
+    const T h_squared   = this->h * this->h;
+    const T tol_squared = this->tol * this->tol;
+
+    T      l2_error_squared = tol_squared + 1;
+    size_t k                = 0;
+
+    MPI::MatrixGlobal<T> u_old = this->u; // old solution matrix
+
+    while (k < this->max_iter && l2_error_squared > tol_squared)
+      {
+        u_old = this->u;
+
+        for (size_t i = 1; i < this->n - 1; ++i)
+          for (size_t j = 1; j < this->n - 1; ++j)
+            this->u(i, j) = this->jacobi_update(i, j, u_old, this->h_squared_f);
+
+        l2_error_squared = h_squared * this->u.frob_error_squared(u_old);
+#ifndef NDEBUG
+        std::cout << "Iteration " << k
+                  << ", L2 error norm: " << sqrt(l2_error_squared) << "\n";
+#endif
+        ++k;
+      }
+
+    if (k == this->max_iter)
+      std::cerr << "\nERROR: Jacobi method did not converge in " << k
+                << " iterations!\n";
+    else
+      std::cout << "\nConverged in " << k << " iterations!\n";
+
+    // restore old number of threads
+    omp_set_num_threads(old_num_threads);
+  }
 } // namespace laplace
 
 #endif
