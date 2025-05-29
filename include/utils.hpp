@@ -128,6 +128,8 @@ namespace laplace::utils
    * @param argc     The input arguments of @c main .
    * @param argv     The input arguments of @c main .
    * @param params   Laplace solver parameters.
+   * @param u_ex     Exact solution, as a functor.
+   * @param n_tests  Number of tests to be performed.
    * @param mpi_comm MPI communicator.
    *
    * @note @c GetPot parses input arguments, following @c -f option.
@@ -136,10 +138,12 @@ namespace laplace::utils
    */
   template <std::floating_point T>
   void
-  parse_params(const int        &argc,
-               char            **argv,
-               LaplaceParams<T> &params,
-               const MPI_Comm   &mpi_comm)
+  parse_params(const int                        &argc,
+               char                            **argv,
+               LaplaceParams<T>                 &params,
+               type_traits::point_function_t<T> &u_ex,
+               unsigned                         &n_tests,
+               const MPI_Comm                   &mpi_comm)
   {
     int mpi_rank;
     MPI_Comm_rank(mpi_comm, &mpi_rank);
@@ -176,10 +180,11 @@ namespace laplace::utils
     u_expr          = datafile("u_expr", u_expr);
     g_expr          = datafile("g_expr", g_expr);
     f_expr          = datafile("f_expr", f_expr);
+    n_tests         = datafile("n_tests", n_tests);
 
     // initialize MuParserFun expressions
     if (!u_expr.empty())
-      params.u_fun = MuParserFun<T>(u_expr);
+      u_ex = MuParserFun<T>(u_expr);
 
     if (!g_expr.empty())
       params.g_fun = MuParserFun<T>(g_expr);

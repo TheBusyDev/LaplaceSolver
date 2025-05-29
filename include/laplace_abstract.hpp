@@ -51,10 +51,6 @@ namespace laplace
     /// The uniform initial guess to initialize the solution.
     T u0 = 0.0;
 
-    /// The exact solution, as a functor.
-    point_function_t u_fun = [](const point_type &p) {
-      return std::sin(2 * pi * p[0]) * std::sin(2 * pi * p[1]);
-    };
     /// The boundary conditions, as a functor.
     point_function_t g_fun = [](const point_type & /*p*/) { return 0.0; };
     /// The forcing term, as a functor.
