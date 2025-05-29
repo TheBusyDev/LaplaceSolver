@@ -32,7 +32,7 @@ main(int argc, char **argv)
 
   // solve laplace problem multiple times to obtain consistent timings
   // (number of tests is reduced as params.n increases)
-  unsigned n_tests    = 500'000u / (params.n * params.n);
+  unsigned n_tests    = 100'000u / (params.n * params.n);
   n_tests             = std::max(n_tests, 1u); // keep at least 1 test!
   double elapsed_time = 0;
 

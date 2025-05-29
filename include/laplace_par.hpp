@@ -93,9 +93,9 @@ namespace laplace
 
     print_allocation(n_rows * n_cols);
 
-    // perform jacobi iterations
+    // perform jacobi iterations (check on tolerance is disabled if tol <= 0)
     const T h_squared     = this->h * this->h;
-    const T tol_squared   = this->tol * this->tol;
+    const T tol_squared   = (this->tol > 0) ? this->tol * this->tol : -1.0;
     bool    has_converged = false;
     size_t  k             = 0;
 
@@ -154,13 +154,12 @@ namespace laplace
     this->u.gather(u_local);
 
     if (this->mpi_rank == 0)
-      std::cout << "Data gathered successfully!\n";
-
-    if (this->mpi_rank == 0)
       {
+        std::cout << "Data gathered successfully!\n";
+
         if (k == this->max_iter)
-          std::cerr << "\nERROR: Jacobi method did not converge in " << k
-                    << " iterations!\n";
+          std::cout << "\nJacobi method did not reach the fixed tolerance ("
+                    << this->tol << ") in " << k << " iterations!\n";
         else
           std::cout << "\nConverged in " << k << " iterations!\n";
       }

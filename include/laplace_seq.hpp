@@ -61,9 +61,9 @@ namespace laplace
 
     omp_set_num_threads(1);
 
-    // perform jacobi iterations
+    // perform jacobi iterations (check on tolerance is disabled if tol <= 0)
     const T h_squared   = this->h * this->h;
-    const T tol_squared = this->tol * this->tol;
+    const T tol_squared = (this->tol > 0) ? this->tol * this->tol : -1.0;
 
     T      l2_error_squared = tol_squared + 1;
     size_t k                = 0;
@@ -88,8 +88,8 @@ namespace laplace
       }
 
     if (k == this->max_iter)
-      std::cerr << "\nERROR: Jacobi method did not converge in " << k
-                << " iterations!\n";
+      std::cout << "\nJacobi method did not reach the fixed tolerance ("
+                << this->tol << ") in " << k << " iterations!\n";
     else
       std::cout << "\nConverged in " << k << " iterations!\n";
 
