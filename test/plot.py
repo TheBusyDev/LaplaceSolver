@@ -100,7 +100,7 @@ plt.close()
 
 # set properties for efficiency figure and save
 yticks  = np.arange(0.0, 1.1, 0.1)
-ylabels = [f"{yt:.2f}x" for yt in yticks]
+ylabels = [f"{yt:.2f}" for yt in yticks]
 
 plt.figure(efficiency_fig)
 plt.title(r"Parallel efficiency = $t_{seq} / ( t_{par} \cdot n_{threads})$")
