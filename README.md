@@ -74,6 +74,19 @@ The program can be launched sequentially with default parameters by calling:
 ```
 ./main # or, equivalently: make run
 ```
+If the user does not specify the `GetPot` file, the following default paramters will be kept:
+| | |
+| :-: | :-: |
+| Left side of the square domain | 0.0 |
+| Right side of the square domain | 1.0 |
+| Number of points for each side of the square domain | 11 |
+| Maximum iteration of Jacobi solver | 1000 |
+| Tolerance | 2.22045e-13 (for `double`) |
+| Exact solution | $u_{\text{ex}} = \sin(2 \pi x) \sin(2 \pi y)$ |
+| Boundary conditions | $g= 0.0$ |
+| Forcing term | $f = 8 \pi^2 \sin(2 \pi x) \sin(2 \pi y)$ |
+| Number of tests | 10 |
+
 The user can also decide to set up custom parameters by passing a `GetPot` to the executable:
 ```
 ./main -f /path/to/file.pot # or, equivalently: ./main --file /path/to/file.pot
@@ -91,3 +104,39 @@ OMP_NUM_THREADS=<n_threads> mpirun -n <n_procs> ./main -f /path/to/file.pot
 ```
 mpirun -n <n_procs> ./main -f /path/to/file.pot
 ```
+
+
+## Code base
+The code structure is reported below.
+
+### [src/main.cpp](src/main.cpp)
+These source file contains just the main program, which initializes the MPI communicator, parses user-defined parameters through `GetPot` files and solve Laplace problem multiple times (in order to obtain consistent timings - the number of tests can be specificed manually through the `GetPot` file). Finally, the solution is saved in both `solution.csv` and `solution.vtk` files and performance information is printed out onto `performance.csv` (which is usefuò to analyze the scalability test by plotting them, see TODO section for further details).
+
+### [include](include)
+This folder contains all the header files, used to both define the `LaplaceAbstract` class and its derived classes. This code can be indeed imported a header-only library. The header files containing the core functionalities are listed below (note that functions/classes names are always relative to `laplace` namespace):
+
+- [laplace_abstract.hpp](include/laplace_abstract.hpp): this header file contains the definition of `LaplaceParams` and `LaplaceAbstract` templated classes. The former is just a collection of paramters to be passed to `LaplaceAbstract` constructor, while the latter is an abstract class used to set up and solve Laplace problem with Jacobi method. It is important to notice that `LaplaceAbstract` declares `solve` and `clone` methods as purely virtual (following a **polymorphism** pattern). Clearly, each solver will override `solve` to implement its version of Jacobi method and `clone` to clone its unique pointer. \
+  Moreover, the for-loops needed to initialize the global matrices are parallelized using `#pragma omp parallel for` directive from the master rank. As mentioned before, this class is also capable of computing the L2 error norm w.r.t. the exact solution and to save the solution in both `.csv` and `.vtk` formats.
+
+- [laplace_factory.hpp](include/laplace_factory.hpp): contains the definition of the templated function `make_laplace`, which is used as a factory of Laplace solvers. \
+  **NOTE:** If the `mpi_size` is equal to 1, this factory will always return a unique pointer to the **sequential solver**, which also enforces the number of OpenMP threads to be equal to 1, as prescribed by the `LaplaceSeq` class. On the other hand, when `mpi_size` is greater than 1, a unique pointer to `LaplacePar` class is returned, which implements an hybrid MPI+OpenMP parallelization (see below for further information).
+
+- [laplace_par.hpp](include/laplace_par.hpp): `LaplacePar` class inherits from `LaplaceAbstract` and fully implements the `solve` and `clone` methods. The `solve` method is designed to work with multiple MPI ranks and to further parallelization on local threads with OpenMP. Since the global matrices have been already defined by `LaplaceAbstract` class, this method will scatter the matrices into their local counterparts, perform Jacobi iterations and then gather the local matrices from all ranks, following an `MPI_Scatterv`-`MPI_Gatherv` approach. During Jacobi iterations, each rank will compute its own L2 error norm and compare with the given tolerance - the method is supposed to converge when all the ranks satisfy their own convergence criterion.
+
+- [laplace_seq.hpp](include/laplace_seq.hpp): `LaplaceSeq` class implements the sequential execution of the Laplace solver. \
+  **WARNING:** When calling `solve` method, OpenMP threads are enforced to be 1 by invoking `omp_set_num_threads(1)`. This ensures that the execution is really sequential.
+
+- [matrix_base.hpp](include/matrix_base.hpp): `MPI::MatrixBase` is a templated class which stores information in each point of the square domain in the form of a row-major matrix. It is indeed a wrapper to a plain `std::vector`. Among other methods, it implements :
+  - the call operator (`operator()`) to access entries at i-th row and j-th column;
+  - a `swap` method, which effienciently swaps the underlying vector with the one of another matrix; this method is used to update the old solution efficiently inside aforementioned Laplace solvers.
+  - `frob_error_squared` and `frob_error` methods, which computes the "Frobenius error norm" w.r.t. another matrix (i.e. $\sqrt{\sum_i \sum_j |A_{i,j} - B_{i,j}|^2}$); this value is useful to compute the L2 error norm in Laplace solvers;
+
+- [matrix_global.hpp](include/matrix_global.hpp): `MPI::MatrixGlobal` class inherits from `MPI::MatrixBase` and represents global matrices, i.e. dense matrices which are supposed to be stored in the master rank only. This class implements `gather` and `scatter` methods, used to scatter/gather information from `MPI::MatrixLocal` objects. Furthermore, this class ensures that workload is **balanced** among all MPI ranks.
+
+- [matrix_local.hpp](include/matrix_local.hpp): `MPI::MatrixLocal` inherits from `MPI::MatrixBase` class and represent local matrices. It also implements a method to exchange ghost entries with adjacent ranks.
+
+- [type_traits.hpp](include/type_traits.hpp): `laplace::type_traits` namespace just collects useful type traits, useful to make the templated classes above work with both `float` and `double` types, as well as to check input functions signature.
+
+- [utils.hpp](include/utils.hpp): `laplace::utils` namespace presents a collection of utilities, to take timings, to define `mu::Parser` expression as function objects, to parse `GetPot` files and to write out performance info to a `.csv` file.
+
+
