@@ -109,8 +109,8 @@ plt.legend()
 plt.savefig(os.path.join(data_dir, "efficiency.png"))
 plt.close()
 
-# load solution for 256 points and 4 cores x 2 threads
-sol_filename = os.path.join(data_dir, "256points", "4cores", "solution.csv")
+# load solution for 512 points and 4 cores x 2 threads
+sol_filename = os.path.join(data_dir, "512points", "4cores", "solution.csv")
 
 if not os.path.isfile(sol_filename):
   print(f"ERROR: {sol_filename} not found!")
@@ -125,10 +125,12 @@ solution = data[:, 2]
 plt.figure()
 plt.tripcolor(point_x, point_y, solution, cmap='turbo', vmin=-1.0, vmax=+1.0)
 plt.colorbar()
-plt.title("Solution with $n=256$ and 4 cores x 2 threads")
+plt.title("Solution with $n=512$ and 4 cores x 2 threads")
 plt.xlabel("x")
 plt.ylabel("y")
 plt.axis("equal")
 
 plt.savefig(os.path.join(data_dir, "solution.png"))
 plt.close()
+
+sys.exit(0)

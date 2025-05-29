@@ -1,6 +1,6 @@
 #!/bin/bash
 
-n_points=(16 32 64 128 256)
+n_points=(16 32 64 128 256 512)
 n_cores=(1 2 4)
 max_n_threads=2
 max_iter=1e6
