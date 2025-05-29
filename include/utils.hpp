@@ -49,6 +49,80 @@ namespace laplace::utils
 
 
   /**
+   * @brief Class to parse mathematical expressions.
+   *
+   * This class provides a call operator to evaluate mathematical expressions
+   * using muParser external library.
+   */
+  template <std::floating_point T>
+  class MuParserFun
+  {
+  public:
+    /// Constructor - set mathematical expression.
+    MuParserFun(const std::string &expression)
+    {
+      initialize(expression);
+    }
+
+    /// Copy constructor.
+    MuParserFun(const MuParserFun &other)
+      : x(other.x)
+      , y(other.y)
+    {
+      initialize(other.parser.GetExpr());
+    }
+
+    /// Return expression evaluated at point {x,y}.
+    T
+    operator()(const T &x_, const T &y_) const
+    {
+      x = static_cast<mu::value_type>(x_);
+      y = static_cast<mu::value_type>(y_);
+
+      try
+        {
+          return static_cast<T>(parser.Eval());
+        }
+      catch (const mu::Parser::exception_type &e)
+        {
+          std::cerr << e.GetMsg() << std::endl;
+          return type_traits::nan<T>;
+        }
+    }
+
+    /// Return expression evaluated at point p.
+    T
+    operator()(const type_traits::point_type<T> &p) const
+    {
+      return (*this)(p[0], p[1]);
+    }
+
+  private:
+    /// Initialize mu::Parser object .
+    void
+    initialize(const std::string &expression)
+    {
+      try
+        {
+          parser.DefineVar("x", &x);
+          parser.DefineVar("y", &y);
+          parser.DefineConst("pi", type_traits::pi<T>);
+          parser.SetExpr(expression);
+        }
+      catch (const mu::Parser::exception_type &e)
+        {
+          std::cerr << e.GetMsg() << std::endl;
+        }
+    }
+
+    /// x and y variables, used to evaluate the expression.
+    mutable mu::value_type x, y;
+    /// mu::Parser object.
+    mu::Parser parser;
+  };
+
+
+  /**
    * @brief Read and parse parameters from GetPot file.
    *
    * @param argc     The input arguments of @c main .
@@ -90,8 +164,7 @@ namespace laplace::utils
 
     // exact solution, boundary conditions and forcing term, formatted as
     // strings
-    std::string u_expr, g_expr, f_expr;
-    u_expr = g_expr = f_expr = "";
+    std::string u_expr = "", g_expr = "", f_expr = "";
 
     GetPot datafile(filename);
     params.left     = datafile("left", params.left);
@@ -103,6 +176,15 @@ namespace laplace::utils
     u_expr          = datafile("u_expr", u_expr);
     g_expr          = datafile("g_expr", g_expr);
     f_expr          = datafile("f_expr", f_expr);
+
+    if (!u_expr.empty())
+      params.u_fun = MuParserFun<T>(u_expr);
+
+    if (!g_expr.empty())
+      params.g_fun = MuParserFun<T>(g_expr);
+
+    if (!f_expr.empty())
+      params.f_fun = MuParserFun<T>(f_expr);
   }
 
 
@@ -166,74 +248,6 @@ namespace laplace::utils
         ofs.close();
       }
   }
-
-
-  /**
-   * @brief Class to parse mathematical expressions.
-   *
-   * This class provides a call operator to evaluate mathematical expressions
-   * using muParser external library.
-   */
-  class MuParserFun
-  {
-  public:
-    /// Constructor - set mathematical expression.
-    MuParserFun(const std::string &expression)
-    {
-      initialize(expression);
-    }
-
-    /// Copy constructor.
-    MuParserFun(const MuParserFun &other)
-      : x(other.x)
-      , y(other.y)
-    {
-      initialize(other.parser.GetExpr());
-    }
-
-    /// Return expression evaluated at point {x,y}.
-    template <std::floating_point T>
-    T
-    operator()(const T &x_, const T &y_) const
-    {
-      x = static_cast<mu::value_type>(x_);
-      y = static_cast<mu::value_type>(y_);
-
-      try
-        {
-          return static_cast<T>(parser.Eval());
-        }
-      catch (const mu::Parser::exception_type &e)
-        {
-          std::cerr << e.GetMsg() << std::endl;
-          return type_traits::nan<T>;
-        }
-    }
-
-    /// Return expression evaluated at point p.
-    template <std::floating_point T>
-    T
-    operator()(const type_traits::point_type<T> &p) const
-    {
-      return (*this)(p[0], p[1]);
-    }
-
-  private:
-    /// Initialize mu::Parser object .
-    void
-    initialize(const std::string &expression)
-    {
-      parser.DefineVar("x", &x);
-      parser.DefineVar("y", &y);
-      parser.DefineConst("pi", type_traits::pi<mu::value_type>);
-      parser.SetExpr(expression);
-    }
-
-    /// x and y variables, used to evaluate the expression.
-    mutable mu::value_type x, y;
-    /// mu::Parser object.
-    mu::Parser parser;
-  };
 } // namespace laplace::utils
 
 #endif
