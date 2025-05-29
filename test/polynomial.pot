@@ -27,3 +27,6 @@ g_expr = '0'
 
 # Forcing term expression.
 f_expr = '-2 * (x^2 + y^2 - 2)'
+
+# Number of tests to be performed.
+n_tests = 10

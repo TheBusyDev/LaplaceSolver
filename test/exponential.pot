@@ -27,3 +27,6 @@ g_expr = 'exp(x + y)'
 
 # Forcing term expression.
 f_expr = '-2 * exp(x + y)'
+
+# Number of tests to be performed.
+n_tests = 10

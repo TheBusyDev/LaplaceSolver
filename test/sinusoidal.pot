@@ -27,3 +27,6 @@ g_expr = '0'
 
 # Forcing term expression.
 f_expr = '8 * pi * pi * sin(2 * pi * x) * sin(2 * pi *y)'
+
+# Number of tests to be performed.
+n_tests = 10
