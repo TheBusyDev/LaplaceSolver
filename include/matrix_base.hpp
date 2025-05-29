@@ -78,6 +78,26 @@ namespace laplace::MPI
       resize(0, 0);
     }
 
+    /**
+     * @brief Swap underlying vector with @c other .
+     *
+     * @param other The other matrix.
+     *
+     * @warning Only matrices with the same size and defined in the same
+     * MPI communicator can be swapped!
+     */
+    void
+    swap(MatrixBase<T> &other)
+    {
+      assert(
+        "Matrices must belong to the same MPI communicator to be swapped!" &&
+        this->mpi_comm == other.mpi_comm);
+      assert("Matrices must have the same size to be swapped!" &&
+             this->size() == other.size());
+
+      this->values.swap(other.values);
+    }
+
     /// Return the entry at position {i, j} (non-const version).
     T &
     operator()(const size_t &i, const size_t &j)

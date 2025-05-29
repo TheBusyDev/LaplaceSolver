@@ -72,7 +72,8 @@ namespace laplace
 
     while (k < this->max_iter && l2_error_squared > tol_squared)
       {
-        u_old = this->u;
+        // swap matrices for efficiency!
+        this->u.swap(u_old);
 
         for (size_t i = 1; i < this->n - 1; ++i)
           for (size_t j = 1; j < this->n - 1; ++j)

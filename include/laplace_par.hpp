@@ -106,7 +106,8 @@ namespace laplace
 
     while (k < this->max_iter && !has_converged)
       {
-        u_old = u_local;
+        // swap matrices for efficiency!
+        u_local.swap(u_old);
 
 #pragma omp parallel for
         // update local solution
