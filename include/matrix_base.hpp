@@ -189,9 +189,6 @@ namespace laplace::MPI
     int mpi_size;
     /// Rank number of the current process.
     int mpi_rank;
-    /// MPI data type, selected from type traits.
-    static inline const MPI_Datatype mpi_float_type =
-      type_traits::mpi_float_type_t<T>;
   };
 } // namespace laplace::MPI
 

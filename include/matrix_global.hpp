@@ -83,10 +83,10 @@ namespace laplace::MPI
       MPI_Scatterv(/*sendbuf=*/this->values.data() + this->n_cols,
                    /*sendcounts=*/counts.data(),
                    /*displs=*/displs.data(),
-                   /*sendtype=*/this->mpi_float_type,
+                   /*sendtype=*/type_traits::mpi_float_type_t<T>,
                    /*recvbuf=*/m_local.values.data() + this->n_cols,
                    /*recvcount=*/n_local_rows * this->n_cols,
-                   /*recvtype=*/this->mpi_float_type,
+                   /*recvtype=*/type_traits::mpi_float_type_t<T>,
                    /*root=*/0,
                    /*comm=*/this->mpi_comm);
 
@@ -98,19 +98,17 @@ namespace laplace::MPI
     void
     gather(MatrixLocal<T> &m_local)
     {
-      assert("Local and global matrix must store the same data type!" &&
-             m_local.mpi_float_type == this->mpi_float_type);
       assert("Local and global matrices must have compatible size!" &&
              m_local.n_rows == n_local_ghost_rows &&
              m_local.n_cols == this->n_cols);
 
       MPI_Gatherv(/*sendbuf=*/m_local.values.data() + this->n_cols,
                   /*sendcount=*/n_local_rows * this->n_cols,
-                  /*sendtype=*/this->mpi_float_type,
+                  /*sendtype=*/type_traits::mpi_float_type_t<T>,
                   /*recvbuf=*/this->values.data() + this->n_cols,
                   /*recvcounts=*/counts.data(),
                   /*displs=*/displs.data(),
-                  /*recvtype=*/this->mpi_float_type,
+                  /*recvtype=*/type_traits::mpi_float_type_t<T>,
                   /*root=*/0,
                   /*comm=*/this->mpi_comm);
 
@@ -134,7 +132,7 @@ namespace laplace::MPI
           MPI_Send(/*buf=*/this->values.data() +
                      ((this->n_rows - 1) * this->n_cols),
                    /*count=*/this->n_cols,
-                   /*datatype=*/this->mpi_float_type,
+                   /*datatype=*/type_traits::mpi_float_type_t<T>,
                    /*dest=*/this->mpi_size - 1,
                    /*tag=*/0,
                    /*comm=*/this->mpi_comm);
@@ -144,7 +142,7 @@ namespace laplace::MPI
           MPI_Recv(/*buf=*/m_local.values.data() +
                      ((n_local_ghost_rows - 1) * this->n_cols),
                    /*count=*/this->n_cols,
-                   /*datatype=*/this->mpi_float_type,
+                   /*datatype=*/type_traits::mpi_float_type_t<T>,
                    /*source=*/0,
                    /*tag=*/0,
                    /*comm=*/this->mpi_comm,
