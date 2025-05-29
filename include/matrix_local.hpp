@@ -36,50 +36,62 @@ namespace laplace::MPI
      * (i.e. first and last row data from global matrix are not received).
      */
     void
-    exchange_ghost_entries()
-    {
-      // exchange ghost cells with previous rank
-      if (this->mpi_rank != 0)
-        {
-          MPI_Sendrecv(/*sendbuf=*/this->values.data() + this->n_cols,
-                       /*sendcount=*/this->n_cols,
-                       /*sendtype=*/type_traits::mpi_float_type_t<T>,
-                       /*dest=*/this->mpi_rank - 1,
-                       /*sendtag=*/0,
-                       /*recvbuf=*/this->values.data(),
-                       /*recvcount=*/this->n_cols,
-                       /*recvtype=*/type_traits::mpi_float_type_t<T>,
-                       /*source=*/this->mpi_rank - 1,
-                       /*recvtag=*/0,
-                       /*comm=*/this->mpi_comm,
-                       /*status=*/MPI_STATUS_IGNORE);
-        }
-
-      // exchange ghost cells with next rank
-      if (this->mpi_rank != this->mpi_size - 1)
-        {
-          MPI_Sendrecv(/*sendbuf=*/this->values.data() +
-                         ((this->n_rows - 2) * this->n_cols),
-                       /*sendcount=*/this->n_cols,
-                       /*sendtype=*/type_traits::mpi_float_type_t<T>,
-                       /*dest=*/this->mpi_rank + 1,
-                       /*sendtag=*/0,
-                       /*recvbuf=*/this->values.data() +
-                         ((this->n_rows - 1) * this->n_cols),
-                       /*recvcount=*/this->n_cols,
-                       /*recvtype=*/type_traits::mpi_float_type_t<T>,
-                       /*source=*/this->mpi_rank + 1,
-                       /*recvtag=*/0,
-                       /*comm=*/this->mpi_comm,
-                       /*status=*/MPI_STATUS_IGNORE);
-        }
-    }
+    exchange_ghost_entries();
 
   private:
     /// Define MatrixGlobal as a friend class, needed to scatter and gather
     /// data among ranks.
     friend class MatrixGlobal<T>;
   };
+
+
+  /* --------------------------------------------------------------- *
+   * --------------------------------------------------------------- *
+   * ----------------------- IMPLEMENTATIONS ----------------------- *
+   * --------------------------------------------------------------- *
+   * --------------------------------------------------------------- */
+
+
+  template <typename T>
+  void
+  MatrixLocal<T>::exchange_ghost_entries()
+  {
+    // exchange ghost cells with previous rank
+    if (this->mpi_rank != 0)
+      {
+        MPI_Sendrecv(/*sendbuf=*/this->values.data() + this->n_cols,
+                     /*sendcount=*/this->n_cols,
+                     /*sendtype=*/type_traits::mpi_float_type_t<T>,
+                     /*dest=*/this->mpi_rank - 1,
+                     /*sendtag=*/0,
+                     /*recvbuf=*/this->values.data(),
+                     /*recvcount=*/this->n_cols,
+                     /*recvtype=*/type_traits::mpi_float_type_t<T>,
+                     /*source=*/this->mpi_rank - 1,
+                     /*recvtag=*/0,
+                     /*comm=*/this->mpi_comm,
+                     /*status=*/MPI_STATUS_IGNORE);
+      }
+
+    // exchange ghost cells with next rank
+    if (this->mpi_rank != this->mpi_size - 1)
+      {
+        MPI_Sendrecv(/*sendbuf=*/this->values.data() +
+                       ((this->n_rows - 2) * this->n_cols),
+                     /*sendcount=*/this->n_cols,
+                     /*sendtype=*/type_traits::mpi_float_type_t<T>,
+                     /*dest=*/this->mpi_rank + 1,
+                     /*sendtag=*/0,
+                     /*recvbuf=*/this->values.data() +
+                       ((this->n_rows - 1) * this->n_cols),
+                     /*recvcount=*/this->n_cols,
+                     /*recvtype=*/type_traits::mpi_float_type_t<T>,
+                     /*source=*/this->mpi_rank + 1,
+                     /*recvtag=*/0,
+                     /*comm=*/this->mpi_comm,
+                     /*status=*/MPI_STATUS_IGNORE);
+      }
+  }
 } // namespace laplace::MPI
 
 #endif

@@ -131,40 +131,7 @@ namespace laplace::MPI
     template <typename Function>
       requires type_traits::is_index_function<Function, T>
     T
-    frob_error_squared(const Function &other) const
-    {
-      T diff;    // difference
-      T acc = 0; // accumulator
-
-      if constexpr (std::is_base_of_v<MatrixBase<T>, Function>)
-        {
-          assert(
-            "2 matrices must have the same size to compute L2 error norm" &&
-            this->size() == other.size());
-          // MatrixBase and derived classes are thread-safe,
-          // so no private copy is needed
-#pragma omp parallel for private(diff) reduction(+ : acc)
-          for (size_t i = 0; i < n_rows; ++i)
-            for (size_t j = 0; j < n_cols; ++j)
-              {
-                diff = other(i, j) - (*this)(i, j);
-                acc += diff * diff;
-              }
-        }
-      else
-        {
-          // make a private copy of other to ensure thread-safety
-#pragma omp parallel for firstprivate(other) private(diff) reduction(+ : acc)
-          for (size_t i = 0; i < n_rows; ++i)
-            for (size_t j = 0; j < n_cols; ++j)
-              {
-                diff = other(i, j) - (*this)(i, j);
-                acc += diff * diff;
-              }
-        }
-
-      return acc;
-    }
+    frob_error_squared(const Function &other) const;
 
     /// Return Frobenius norm error (i.e. square root of the method above).
     template <typename Function>
@@ -190,6 +157,52 @@ namespace laplace::MPI
     /// Rank number of the current process.
     int mpi_rank;
   };
+
+
+  /* --------------------------------------------------------------- *
+   * --------------------------------------------------------------- *
+   * ----------------------- IMPLEMENTATIONS ----------------------- *
+   * --------------------------------------------------------------- *
+   * --------------------------------------------------------------- */
+
+
+  template <typename T>
+  template <typename Function>
+    requires type_traits::is_index_function<Function, T>
+  T
+  MatrixBase<T>::frob_error_squared(const Function &other) const
+  {
+    T diff;    // difference
+    T acc = 0; // accumulator
+
+    if constexpr (std::is_base_of_v<MatrixBase<T>, Function>)
+      {
+        assert("2 matrices must have the same size to compute L2 error norm" &&
+               this->size() == other.size());
+        // MatrixBase and derived classes are thread-safe,
+        // so no private copy is needed
+#pragma omp parallel for private(diff) reduction(+ : acc)
+        for (size_t i = 0; i < n_rows; ++i)
+          for (size_t j = 0; j < n_cols; ++j)
+            {
+              diff = other(i, j) - (*this)(i, j);
+              acc += diff * diff;
+            }
+      }
+    else
+      {
+        // make a private copy of other to ensure thread-safety
+#pragma omp parallel for firstprivate(other) private(diff) reduction(+ : acc)
+        for (size_t i = 0; i < n_rows; ++i)
+          for (size_t j = 0; j < n_cols; ++j)
+            {
+              diff = other(i, j) - (*this)(i, j);
+              acc += diff * diff;
+            }
+      }
+
+    return acc;
+  }
 } // namespace laplace::MPI
 
 #endif
