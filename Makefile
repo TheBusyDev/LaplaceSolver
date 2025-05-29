@@ -19,12 +19,13 @@ HEADERS  = $(wildcard include/*.hpp)
 OBJ      = $(SRC:.cpp=.o)
 
 # Target-specific variables
-all:   CPPFLAGS += -march=native -O3 -DNDEBUG
-debug: CPPFLAGS += -O0 -g --coverage
-debug: LDLIBS   += -lgcov
+optimized: CPPFLAGS += -march=native -O3 -DNDEBUG
+debug:     CPPFLAGS += -O0 -g --coverage
+debug:     LDLIBS   += -lgcov
 
-all:   $(EXEC)
-debug: $(EXEC)
+all:       optimized
+optimized: $(EXEC)
+debug:     $(EXEC)
 
 $(EXEC): $(OBJ)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
@@ -41,9 +42,24 @@ distclean: clean
 	$(RM) *.csv *.vtk
 	$(RM) *~
 
-run: all
+run: run_seq
+
+run_seq: optimized
 	@echo ""
 	./$(EXEC)
+
+run_par: optimized
+	@echo ""
+	OMP_NUM_THREADS=2 mpirun -n 2 ./$(EXEC)
+
+test: optimized
+	@echo ""
+	@chmod u+x ./test/run.sh
+	./test/run.sh
+
+plot: optimized
+	@echo ""
+	python3 ./test/plot.py
 
 doc:
 	@mkdir -p doc
