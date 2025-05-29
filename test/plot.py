@@ -63,13 +63,16 @@ spacing   = np.linspace(-max_displ, +max_displ, n_grid_tests) # spacing between 
 speedup_fig    = plt.figure()
 efficiency_fig = plt.figure()
 
+max_speedup = 0.0 # maximum speed-up
+
 for i in range(n_grid_tests):
   x_i = x + spacing[i]
   nc  = n_cores[i]
   nt  = n_threads[i]
 
   # compute and plot speed-up
-  speedup = times[::n_grid_tests] / times[i::n_grid_tests]
+  speedup     = times[::n_grid_tests] / times[i::n_grid_tests]
+  max_speedup = max(max_speedup, speedup.max())
   plt.figure(speedup_fig)
   plt.bar(x_i, speedup, width=width, label=f"{nc:.0f} core(s) x {nt:.0f} thread(s)")
 
@@ -83,7 +86,7 @@ xticks  = x
 xlabels = [f"{npt:.0f}" for npt in n_points]
 
 # set properties for speed-up figure and save
-yticks  = np.arange(0.25, 4.50, 0.25)
+yticks  = np.arange(0.25, max_speedup+0.25, 0.25)
 ylabels = [f"{yt:.2f}x" for yt in yticks]
 
 plt.figure(speedup_fig)
