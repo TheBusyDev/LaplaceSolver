@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 
 # get script directory
 script_dir = os.path.dirname(__file__)
+script_dir = os.path.abspath(script_dir)
 # get data directory
 data_dir = os.path.join(script_dir, "data")
 
@@ -114,23 +115,24 @@ sol_filename = os.path.join(data_dir, "512points", "4cores", "solution.csv")
 
 if not os.path.isfile(sol_filename):
   print(f"ERROR: {sol_filename} not found!")
-  sys.exit(1)
+else:
+  data = np.loadtxt(sol_filename, delimiter=",", skiprows=1)
+  point_x =  data[:, 0]
+  point_y =  data[:, 1]
+  solution = data[:, 2]
 
-data = np.loadtxt(sol_filename, delimiter=",", skiprows=1)
-point_x =  data[:, 0]
-point_y =  data[:, 1]
-solution = data[:, 2]
+  # plot solution and save
+  plt.figure()
+  plt.tripcolor(point_x, point_y, solution, cmap='turbo', vmin=-1.0, vmax=+1.0)
+  plt.colorbar()
+  plt.title("Solution with $n=512$ and 4 cores x 2 threads")
+  plt.xlabel("x")
+  plt.ylabel("y")
+  plt.axis("equal")
 
-# plot solution and save
-plt.figure()
-plt.tripcolor(point_x, point_y, solution, cmap='turbo', vmin=-1.0, vmax=+1.0)
-plt.colorbar()
-plt.title("Solution with $n=512$ and 4 cores x 2 threads")
-plt.xlabel("x")
-plt.ylabel("y")
-plt.axis("equal")
+  plt.savefig(os.path.join(data_dir, "solution.png"))
+  plt.close()
 
-plt.savefig(os.path.join(data_dir, "solution.png"))
-plt.close()
+print(f"Done! Images are saved in {data_dir}...")
 
 sys.exit(0)
