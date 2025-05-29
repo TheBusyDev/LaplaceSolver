@@ -134,7 +134,7 @@ namespace laplace::utils
    *
    * @note @c GetPot parses input arguments, following @c -f option.
    * If the file specified by the user through @c -f argument is not found,
-   * no change is applied to @c params .
+   * no change is applied to the parameters.
    */
   template <std::floating_point T>
   void
