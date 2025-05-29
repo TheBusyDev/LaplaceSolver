@@ -11,10 +11,10 @@
 int
 main(int argc, char **argv)
 {
-  using namespace laplace;
   using T = double;
+  using namespace laplace;
 
-  // initialize MPI and define the communicator
+  // initialize MPI
   MPI_Init(&argc, &argv);
   MPI_Comm mpi_comm = MPI_COMM_WORLD;
 
@@ -25,11 +25,11 @@ main(int argc, char **argv)
   LaplaceParams<T> params;
   utils::parse_params(argc, argv, params, mpi_comm);
 
-  // solve laplace problem - perform the test multiple times to obtain
-  // consistent timings
+  // create laplace object from factory
   std::unique_ptr<LaplaceAbstract<T>> laplace =
     laplace::make_laplace(params, mpi_comm);
 
+  // solve laplace problem multiple times to obtain consistent timings
   const unsigned n_tests      = 10;
   double         elapsed_time = 0;
   std::cout.setstate(std::ios::badbit); // suppress output
@@ -43,6 +43,7 @@ main(int argc, char **argv)
   std::cout.clear(); // restore output state
   elapsed_time /= n_tests;
 
+  // solve laplace problem one more time and compute L2 error norm
   laplace->solve();
   const T l2_error = laplace->l2_error(params.u_fun);
 
