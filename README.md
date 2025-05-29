@@ -15,8 +15,8 @@ tolerance is disabled if <= 0 -->
 
 ## Table of contents
 - [How to compile](#how-to-compile)
+- [How to use](#how-to-use)
 - [Code base](#code-base)
-- [Results analysis](#results-analysis)
 
 
 ## How to compile
@@ -69,7 +69,7 @@ The [Makefile](Makefile) supports the following phony targets:
 - `make doc`: create `html` documentation at [doc/html/index.html](doc/html/index.html) using `doxygen`.
 
 
-## Usage
+## How to use
 The program can be launched sequentially with default parameters by calling:
 ```
 ./main # or, equivalently: make run
@@ -77,15 +77,15 @@ The program can be launched sequentially with default parameters by calling:
 If the user does not specify the `GetPot` file, the following default paramters will be kept:
 | | |
 | :-: | :-: |
-| Left side of the square domain | 0.0 |
-| Right side of the square domain | 1.0 |
-| Number of points for each side of the square domain | 11 |
-| Maximum iteration of Jacobi solver | 1000 |
-| Tolerance | 2.22045e-13 (for `double`) |
+| Left side of the square domain | $0.0$ |
+| Right side of the square domain | $1.0$ |
+| Number of points for each side of the square domain | $11$ |
+| Maximum iteration of Jacobi solver | $1000$ |
+| Tolerance | $2.22045\cdot10^{-13}$ (for `double`) |
 | Exact solution | $u_{\text{ex}} = \sin(2 \pi x) \sin(2 \pi y)$ |
 | Boundary conditions | $g= 0.0$ |
 | Forcing term | $f = 8 \pi^2 \sin(2 \pi x) \sin(2 \pi y)$ |
-| Number of tests | 10 |
+| Number of tests | $10$ |
 
 The user can also decide to set up custom parameters by passing a `GetPot` to the executable:
 ```
@@ -110,7 +110,7 @@ mpirun -n <n_procs> ./main -f /path/to/file.pot
 The code structure is reported below.
 
 ### [src/main.cpp](src/main.cpp)
-These source file contains just the main program, which initializes the MPI communicator, parses user-defined parameters through `GetPot` files and solve Laplace problem multiple times (in order to obtain consistent timings - the number of tests can be specificed manually through the `GetPot` file). Finally, the solution is saved in both `solution.csv` and `solution.vtk` files and performance information is printed out onto `performance.csv` (which is usefuò to analyze the scalability test by plotting them, see TODO section for further details).
+These source file contains just the main program, which initializes the MPI communicator, parses user-defined parameters through `GetPot` files and solve Laplace problem multiple times (in order to obtain consistent timings - the number of tests can be specificed manually through the `GetPot` file). Finally, the solution is saved in both `solution.csv` and `solution.vtk` files and performance information is printed out onto `performance.csv` (which is useful to analyze the scalability tests, see [test/README.md](test/README.md) section for further details).
 
 ### [include](include)
 This folder contains all the header files, used to both define the `LaplaceAbstract` class and its derived classes. This code can be indeed imported a header-only library. The header files containing the core functionalities are listed below (note that functions/classes names are always relative to `laplace` namespace):
@@ -140,3 +140,5 @@ This folder contains all the header files, used to both define the `LaplaceAbstr
 - [utils.hpp](include/utils.hpp): `laplace::utils` namespace presents a collection of utilities, to take timings, to define `mu::Parser` expression as function objects, to parse `GetPot` files and to write out performance info to a `.csv` file.
 
 
+### [test](test)
+This folder contains some `.pot` file examples (as mentioned in [usage section](#how-to-use)) and a bash script ([test/run.sh](test/run.sh)) to perform a scalability test. For further info and a detailed analysis on results, refer to [test/README.md](test/README.md).
