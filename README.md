@@ -11,7 +11,11 @@
 
 ## How to compile
 ### Dependencies & environment setup
-**WARNING:** The entire code base has been tested and compiled using `mk` modules. Please, make sure you have `mk` modules enabled before proceeding!
+**WARNING:** The entire code base has been tested and compiled using `mk` modules. Please, make sure you have `mk` modules enabled before proceeding:
+```
+source /u/sw/etc/bash.bashrc
+module load gcc-glibc
+```
 
 Since `GetPot` and `muParser` external libraries have been used, it is mandatory to specify the `PACS_ROOT` location directly by calling:
 ```
@@ -39,13 +43,33 @@ The last command will install `matplotlib==3.8.0` and `numpy==1.21.0`. \
 **NOTE:** This step is required only to reproduce the images reported in [test/data/](test/data/).
 
 
+### Troubleshooting
+Based on the compiler you used to compile `libmuparser.so` shared library, you can get the following error when compiling with `make`:
+```
+/home/pacs/pacs-examples/Examples/lib/libmuparser.so: undefined reference to std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_replace_cold(char*, unsigned long, char const*, unsigned long, unsigned long)@GLIBCXX_3.4.31'
+```
+This error occurs because the GCC version used to compile `libmuparser.so` is different from the one of `mk` modules. However `mk` modules are required to provide `vtk` toolkit. In order to overcome this issue, it is sufficient to:
+- make sure you loaded `mk` modules correctly:
+  ```
+  source /u/sw/etc/bash.bashrc
+  module load gcc-glibc
+  gcc --version # it should be 11.2.0
+  ```
+- set `PACS_ROOT` environment variable correctly and recompile `muParser` library with GCC v11.2.0:
+  ```
+  $PACS_ROOT/../Extras/muparser/install_PACS.sh
+  ```
+  or, equivalently, for the root of this repository:
+  ```
+  make muparser
+  ```
+
 
 ### Makefile
 The code can be compiled through the usual [Makefile](Makefile), which generates the executable:
 ```
 ./main
 ```
-
 
 The [Makefile](Makefile) supports the following phony targets:
 - `make` / `make all` / `make optimized`: produces an optimized version of the program, which will optionally load the parameters from a `GetPot` file and solve the Laplace problem. `-march=native -O3` flags are used, and `NDEBUG` macro is declared, in order to ensure Laplace solver performance;
@@ -56,7 +80,8 @@ The [Makefile](Makefile) supports the following phony targets:
 - `make plot`: once the scalability test is complete, it generates the plots in [test/data/](test/data/) (equivalent to: `python3 ./test/plot.py`);
 - `make clean`: cleans up `.o` files;
 - `make distclean`: removes the executable and the `.csv`/`.vtk` files;
-- `make doc`: create `html` documentation at [doc/html/index.html](doc/html/index.html) using `doxygen`.
+- `make doc`: creates `html` documentation at [doc/html/index.html](doc/html/index.html) using `doxygen`;
+- `make muparser`: recompiles `muParser` from `PACS_ROOT` directory, useful for troubleshooting as explained [above](#troubleshooting).
 
 
 ## How to use
