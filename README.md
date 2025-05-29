@@ -33,7 +33,7 @@ In addition, `vtk` module is required, which can be loaded through:
 module load vtk
 ```
 
-Finally, to reproduce the plots, a python environment is required. The procedure below has been tested successfully for the python version inside `mk` modules (i.e. it requires `Python 3.9.6`, or later). The virtual environment can be set up by executing at the top level of the repository:
+Finally, to reproduce the plots, a python environment is required. The procedure below has been tested successfully for the python version inside `mk` modules (i.e. it requires `Python 3.9.6`, compatibility with other python versions may not be guaranteed!). The virtual environment can be set up by executing at the top level of the repository:
 ```
 python3 -m venv .venv
 source .venv/bin/activate
