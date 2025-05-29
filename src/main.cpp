@@ -41,17 +41,18 @@ main(int argc, char **argv)
 
   std::cout.setstate(std::ios::badbit); // suppress output
 
-  for (unsigned i = 0; i < n_tests; ++i)
+  for (unsigned i = 0; i < n_tests - 1; ++i)
     {
       auto clone = laplace->clone();
       elapsed_time += utils::chrono([&clone]() { clone->solve(); });
     }
 
   std::cout.clear(); // restore output state
-  elapsed_time /= n_tests;
 
   // solve laplace problem one more time and compute L2 error norm
-  laplace->solve();
+  elapsed_time += utils::chrono([&laplace]() { laplace->solve(); });
+
+  elapsed_time /= n_tests;
   const T l2_error = laplace->l2_error(params.u_fun);
 
   if (mpi_rank == 0)
