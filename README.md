@@ -46,7 +46,7 @@ The last command will install `matplotlib==3.8.0` and `numpy==1.21.0`. \
 ### Troubleshooting
 Based on the compiler you used to compile `libmuparser.so` shared library, you can get the following error when compiling with `make`:
 ```
-/home/pacs/pacs-examples/Examples/lib/libmuparser.so: undefined reference to std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_replace_cold(char*, unsigned long, char const*, unsigned long, unsigned long)@GLIBCXX_3.4.31'
+/home/pacs/pacs-examples/Examples/lib/libmuparser.so: undefined reference to `std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_replace_cold(char*, unsigned long, char const*, unsigned long, unsigned long)@GLIBCXX_3.4.31'
 ```
 This error occurs because the GCC version used to compile `libmuparser.so` is different from the one of `mk` modules. However `mk` modules are required to provide `vtk` toolkit. In order to overcome this issue, it is sufficient to:
 - make sure you loaded `mk` modules correctly:
@@ -57,7 +57,9 @@ This error occurs because the GCC version used to compile `libmuparser.so` is di
   ```
 - set `PACS_ROOT` environment variable correctly and recompile `muParser` library with GCC v11.2.0:
   ```
-  $PACS_ROOT/../Extras/muparser/install_PACS.sh
+  cd $PACS_ROOT/../Extras/muparser
+  ./install_PACS.sh
+  cd -
   ```
   or, equivalently, for the root of this repository:
   ```

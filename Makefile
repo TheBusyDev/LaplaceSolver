@@ -28,7 +28,9 @@ optimized: $(EXEC)
 debug:     $(EXEC)
 
 muparser:
-	$(PACS_ROOT)/../Extras/muparser/install_PACS.sh
+  cd $(PACS_ROOT)/../Extras/muparser
+  ./install_PACS.sh
+  cd -
 
 $(EXEC): $(OBJ)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
