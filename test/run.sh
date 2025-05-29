@@ -3,11 +3,15 @@
 n_points=(16 32 64 128 256)
 n_cores=(1 2 4)
 max_n_threads=2
+max_iter=1e6
 
+# cd to script directory and clean up old results
+cd "$(dirname "$0")"
 rm *.csv *.vtk *.png
 
 # copy GetPot file
 cp sinusoidal.pot tmp.pot
+sed -i -e "/max_iter = /c\max_iter = $max_iter" tmp.pot
 
 # perform scalability test
 for np in ${n_points[@]}
