@@ -21,7 +21,7 @@ Since `GetPot` and `muParser` external libraries have been used, it is mandatory
 ```
 export PACS_ROOT=/path/to/pacs-examples/Examples
 ```
-Please, customize based on the current location of `pacs-examples` repository on your machine. If this environment variable is not declared, the [Makefile](Makefile) will assume that `PACS_ROOT` is located at `/home/pacs/pacs-examples/Examples`.
+Please, customize the path based on the current location of `pacs-examples` repository on your machine. If this environment variable is not declared, the [Makefile](Makefile) will assume that `PACS_ROOT` is located at `/home/pacs/pacs-examples/Examples`.
 
 Moreover, to correctly enable the hybrid MPI+OpenMP parallelization, the user is required to specify the number of threads per physical core of their machine, by setting the following environment variable:
 ```
@@ -33,18 +33,27 @@ In addition, `vtk` module is required, which can be loaded through:
 module load vtk
 ```
 
-Finally, to reproduce the plots, a python environment is required. The procedure below has been tested successfully for the python version inside `mk` modules (i.e. it requires `Python 3.9.6`, compatibility with other python versions may not be guaranteed!). The virtual environment can be set up by executing at the top level of the repository:
+Finally, to reproduce the plots, a python environment is required. The procedure below has been tested successfully for the python version inside `mk` modules (i.e. it requires `Python 3.9.6`, compatibility with other python versions may not be guaranteed!!!). The virtual environment can be set up by executing at the top level of the repository:
 ```
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
-The last command will install `matplotlib==3.8.0` and `numpy==1.21.0`. \
+The last command will install `matplotlib==3.8.0` and `numpy==1.21.0`. If you encounter any issue, please refer to the [troubleshooting section](#troubleshooting) below. \
 **NOTE:** This step is required only to reproduce the images reported in [test/data/](test/data/).
 
 
 ### Troubleshooting
-Based on the compiler you used to compile `libmuparser.so` shared library, you can get the following error when compiling with `make`:
+If you encounter any compatibility issue across python versions, you may opt to install the pip packages without specifying any target version:
+```
+rm -rf .venv # ensure old venv is discarded
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements_weak.txt
+```
+However, this is not suggested, since it does not specify any target version of `matplotlib` and `numpy`, so exact reproducibility may not be guaranteed.
+
+Furthermore, based on the compiler you used to compile `libmuparser.so` shared library, you can get the following compilation error when calling `make all`:
 ```
 /home/pacs/pacs-examples/Examples/lib/libmuparser.so: undefined reference to `std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_replace_cold(char*, unsigned long, char const*, unsigned long, unsigned long)@GLIBCXX_3.4.31'
 ```
@@ -94,8 +103,8 @@ If the user does not specify the `GetPot` file, the following default parameters
 | :-: | :-: |
 | Left side of the square domain | $0.0$ |
 | Right side of the square domain | $1.0$ |
-| Number of points for each side of the square domain | $11$ |
-| Maximum iteration of Jacobi solver | $1000$ |
+| Number of points for each side of the square domain | $n=11$ (i.e. $h=0.1$) |
+| Maximum iterations of Jacobi solver | $1000$ |
 | Tolerance | $2.22045\cdot10^{-13}$ (for `double`) |
 | Exact solution | $u_{\text{ex}} = \sin(2 \pi x) \sin(2 \pi y)$ |
 | Boundary conditions | $g= 0.0$ |
@@ -125,18 +134,18 @@ mpirun -n <n_procs> ./main -f /path/to/file.pot
 The code structure is reported below.
 
 ### [src/main.cpp](src/main.cpp)
-This source file contains just the main program, which initializes the MPI communicator, parses user-defined parameters through `GetPot` files and solve Laplace problem multiple times (in order to obtain consistent timings - the number of tests can be specificed manually through the `GetPot` file). Finally, the solution is saved in both `solution.csv` and `solution.vtk` files and performance information is printed out onto `performance.csv` (which is useful to analyze the scalability test, see [test/README.md](test/README.md) section for further details).
+This source file contains just the main program, which initializes the MPI communicator, parses user-defined parameters through `GetPot` files and solve Laplace problem multiple times (in order to obtain consistent timings - the number of tests can be specificed manually through the `GetPot` file). Finally, the solution is saved in both `solution.csv` and `solution.vtk` files and performance information is printed out onto `performance.csv` (which is useful to analyze the scalability test, see [test/README.md](test/README.md) for further details).
 
 ### [include](include)
-This folder contains all the header files, used to define the `LaplaceAbstract` class and its derived classes. This code can be indeed imported as a header-only library. The header files containing the core functionalities are listed below (note that functions/classes names are always relative to `laplace` namespace):
+This folder contains all the header files, used to define the `LaplaceAbstract` class and its derived classes. This code can be indeed imported as a **header-only library**. The header files containing the core functionalities are listed below (note that functions/classes names are always relative to `laplace` namespace):
 
-- [laplace_abstract.hpp](include/laplace_abstract.hpp): this header file contains the definition of `LaplaceParams` struct and `LaplaceAbstract` templated class. The former is just **a collection of parameters** to be passed to `LaplaceAbstract` constructor, while the latter is **an abstract class** used to set up and solve Laplace problem with Jacobi method. It is important to notice that `LaplaceAbstract` declares `solve` and `clone` methods as **purely virtual** (following a **polymorphism** pattern). Clearly, each solver will override `solve` to implement its version of Jacobi method and `clone` to clone its unique pointer. \
+- [laplace_abstract.hpp](include/laplace_abstract.hpp): this header file contains the definition of `LaplaceParams` struct and `LaplaceAbstract` templated class. The former is just **a collection of parameters** to be passed to `LaplaceAbstract` constructor, while the latter is **an abstract class** used to set up and solve Laplace problem with Jacobi method. It is important to notice that `LaplaceAbstract` declares `solve` and `clone` methods as **purely virtual** (following a **polymorphism** pattern). Clearly, each solver will override `solve` to implement its own version of Jacobi method and `clone` to clone its unique pointer. \
   Moreover, the for-loops needed to initialize the global matrices are further parallelized using `#pragma omp parallel for` directive. As mentioned before, this class is also capable of computing the L2 error norm w.r.t. the exact solution and to save the solution in both `.csv` and `.vtk` formats.
 
 - [laplace_factory.hpp](include/laplace_factory.hpp): contains the definition of the templated function `make_laplace`, which is used as a **factory of Laplace solvers**. \
-  **NOTE:** If the `mpi_size` is equal to 1, this factory will always return a unique pointer to the **sequential solver**, which also enforces the number of OpenMP threads to be equal to 1, as prescribed by the `LaplaceSeq` class. On the other hand, when `mpi_size` is greater than 1, a unique pointer to `LaplacePar` class is returned, which implements an **hybrid MPI+OpenMP parallelization** (see below for further information).
+  **NOTE:** If the `mpi_size` is equal to 1, this factory will always return a unique pointer to the **sequential solver**, which also enforces the number of OpenMP threads to be equal to 1, as prescribed by the `LaplaceSeq` class. On the other hand, when `mpi_size` is greater than 1, a unique pointer to `LaplacePar` class is returned, which implements a **hybrid MPI+OpenMP parallelization** (see below for further information).
 
-- [laplace_par.hpp](include/laplace_par.hpp): `LaplacePar` class inherits from `LaplaceAbstract` and fully implements the `solve` and `clone` methods. The `solve` method is designed to work with **multiple MPI ranks** and to further parallelization on local threads with **OpenMP**. Since the global matrices have been already defined by `LaplaceAbstract` class, this method will scatter the matrices into their local counterparts, perform Jacobi iterations and then gather the local matrices from all ranks, following an `MPI_Scatterv`-`MPI_Gatherv` approach. During Jacobi iterations, each rank will compute its own L2 error norm and compare with the given tolerance - the method is supposed to converge when all the ranks satisfy their own convergence criterion.
+- [laplace_par.hpp](include/laplace_par.hpp): `LaplacePar` class inherits from `LaplaceAbstract` and fully implements the `solve` and `clone` methods. The `solve` method is designed to work with **multiple MPI ranks** and to further parallelize on local threads with **OpenMP**. Since the global matrices have been already defined by `LaplaceAbstract` class, this method will scatter the matrices into their local counterparts, perform Jacobi iterations and then gather the local matrices from all ranks, following an `MPI_Scatterv`-`MPI_Gatherv` approach. During Jacobi iterations, each rank will compute its own L2 error norm and compare with the given tolerance - the method is supposed to converge when all the ranks satisfy their own convergence criterion.
 
 - [laplace_seq.hpp](include/laplace_seq.hpp): `LaplaceSeq` class implements the **sequential execution** of the Laplace solver. \
   **WARNING:** When calling `solve` method, OpenMP threads are enforced to be 1 by invoking `omp_set_num_threads(1)`. This ensures that the execution is really sequential.
