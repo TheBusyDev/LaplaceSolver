@@ -61,7 +61,7 @@ test: optimized
 	@chmod u+x ./test/run.sh
 	./test/run.sh
 
-plot: optimized
+plot:
 	@echo ""
 	python3 ./test/plot.py
 
