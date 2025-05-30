@@ -24,7 +24,7 @@ namespace laplace
    * This class is designed to work in parallel in multiple MPI ranks, by
    * firstly assembling global matrices and then scattering them among ranks.
    * The for-loops are then further parallelized among threads with OpenMP
-   * (using an hybrid MPI-OpenMP approach).
+   * (using a hybrid MPI-OpenMP approach).
    */
   template <std::floating_point T>
   class LaplacePar : public LaplaceAbstract<T>
