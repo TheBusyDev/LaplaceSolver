@@ -46,6 +46,7 @@ The last command will install `matplotlib==3.8.0` and `numpy==1.21.0`. If you en
 ### Troubleshooting
 If you encounter any compatibility issue across python versions, you may opt to install the pip packages without specifying any target version:
 ```
+deactivate   # disable old venv
 rm -rf .venv # ensure old venv is discarded
 python3 -m venv .venv
 source .venv/bin/activate
