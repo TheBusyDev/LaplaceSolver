@@ -72,6 +72,11 @@ This error occurs because the GCC version used to compile `libmuparser.so` is di
   ```
   make muparser
   ```
+- try to compile again:
+  ```
+  make distclean
+  make all
+  ````
 
 
 ### Makefile
