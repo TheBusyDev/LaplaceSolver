@@ -150,11 +150,11 @@ namespace laplace
 
   protected:
     /// Jacobi rule to update the solution.
-    T
+    static inline T
     jacobi_update(const size_t             &i,
                   const size_t             &j,
                   const MPI::MatrixBase<T> &u_old,
-                  const MPI::MatrixBase<T> &h_squared_f) const
+                  const MPI::MatrixBase<T> &h_squared_f)
     {
       return 0.25 * (u_old(i - 1, j) + u_old(i + 1, j) + u_old(i, j - 1) +
                      u_old(i, j + 1) + h_squared_f(i, j));
