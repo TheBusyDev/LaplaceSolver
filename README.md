@@ -1,6 +1,12 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/bOfolMCC)
+# Matrix-free implementation for Laplace solver
 
-# Challenge 3 - Laplace solver
+This is one of my university projects! 🤓 \
+I was asked to create a **matrix-free implementation for Laplace equation solver**, written in `C++` and supporting parallelization through `MPI` + `OpenMP`! 😯 \
+Unfortunately, this project relies on many external libraries (such as `muParser` to parse mathematical expressions and `GetPot` to parse parameters from files)... So you should be able to download and install the `mk` modules (the official `C++` libraries of Polimi's [MOX department](https://mox.polimi.it/)) to compile this code. 🫤 \
+The solution for the Laplace equation is also exported in `.vtk` format, so that you can open it e.g. with `ParaView` and analyze the results! 🌈 \
+The full assignment for this university project is available [here](Challenge24-25-3.pdf).
+
+> ⚠️ **NOTE:** Carefully read the [LICENSE](LICENSE) before modifying or redistributing any part of this code!
 
 
 ## Table of contents
